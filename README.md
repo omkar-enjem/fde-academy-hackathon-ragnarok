@@ -6,7 +6,7 @@ A claims-desk assistant for LaneSure's customers, claims executives and claims m
 
 | | |
 |---|---|
-| Live assistant | [Vercel URL, added after deployment]/ask, and /docs to try it; voice page at / |
+| Live assistant | https://fde-academy-hackathon-ragnarok-livid.vercel.app/ask, and https://fde-academy-hackathon-ragnarok-livid.vercel.app/docs to try it; voice page at https://fde-academy-hackathon-ragnarok-livid.vercel.app/ |
 | Video walkthrough | [link] |
 | Team | omkar |
 
@@ -51,7 +51,7 @@ The first start builds the index (about 20 seconds) and caches it in `app/cache/
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, from [SCORECARD.md](SCORECARD.md) | **108 of 110** points checked, plus voice (local run; one or two document answers vary between runs because of the free model) |
+| RAGnarök scenarios, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points checked against the live Vercel URL, plus voice (a local run gave 108; one or two document answers can vary between runs because of the free model) |
 | Your own tests in `eval/` | retrieval recall@5 85%, recall@1 60% on 20 labelled questions (`python eval/recall.py`) |
 
 The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the key decisions in [DECISIONS.md](DECISIONS.md). Step documents: [stakeholder map](docs/01_Stakeholder_Map.md), [problem statement](docs/02_Problem_Statement_PDU.md), [RAPID](docs/03_RAPID.md), [architecture](docs/04_Architecture.md).

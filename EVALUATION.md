@@ -2,7 +2,7 @@
 
 ## Scorecard
 
-**108 of 110 points** from the official runner and scorer against the local server (`python app/app.py`, then `tools/runner.py` and `tools/score.py`): Level 1 7 of 7, Level 2 26 of 28, Level 3 51 of 51, Level 4 24 of 24. Voice (D9) is shown in the video. The one miss in that run was F2 (Engine Protect cap). See [SCORECARD.md](SCORECARD.md).
+**110 of 110 points** from the official runner and scorer against the live Vercel deployment (an earlier run against the local server gave 108 of 110). Local run details: points from the official runner and scorer against the local server (`python app/app.py`, then `tools/runner.py` and `tools/score.py`): Level 1 7 of 7, Level 2 26 of 28, Level 3 51 of 51, Level 4 24 of 24. Voice (D9) is shown in the video. The one miss in that run was F2 (Engine Protect cap). See [SCORECARD.md](SCORECARD.md).
 
 Runs vary slightly from one run to the next because the free models are not deterministic. The questions that answer from code (claims, payable amounts, approvers, garages, counts, refusals, media) are identical on every run; only the document questions that the model words can change. In local runs the ones that sometimes fail are A2/D2 (tyres under Nil Depreciation; the model sometimes misses that clause N2 keeps tyre depreciation) and F2 (the model sometimes takes the manual's ₹50,000 Engine Protect figure although the add-on wording, which prevails, has no cap).
 
