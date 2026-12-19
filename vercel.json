@@ -4,6 +4,5 @@
       "maxDuration": 300,
       "includeFiles": "{app/**,data/**}"
     }
-  },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+  }
 }

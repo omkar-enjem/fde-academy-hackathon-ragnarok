@@ -70,6 +70,17 @@ print(f"indexed {len(CHUNKS)} chunks from {len(REPORT)} files in {time.time() - 
 app = FastAPI(title="LaneSure claims desk assistant")
 
 
+@app.middleware("http")
+async def strip_prefix(request, call_next):
+    """Vercel may route requests through /api/index; map such paths back to the app's own routes."""
+    path = request.scope.get("path", "/")
+    if path.startswith("/api/index"):
+        new = path[len("/api/index"):] or "/"
+        request.scope["path"] = new
+        request.scope["raw_path"] = new.encode()
+    return await call_next(request)
+
+
 class User(BaseModel):
     id: str
     role: str
