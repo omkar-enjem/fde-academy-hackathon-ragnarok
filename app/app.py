@@ -1,0 +1,104 @@
+"""LaneSure claims desk assistant: POST /ask (contract in hackathon/API.md), and a voice page at /.
+
+Run (from the repository folder):
+       pip install -r app/requirements.txt
+       cp app/.env.example app/.env        then paste OPENROUTER_API_KEY into app/.env
+       python app/app.py
+Test:  python tools/runner.py --url http://127.0.0.1:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl
+       python tools/score.py --scorecard SCORECARD.md
+"""
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+# Read app/.env if it exists. A variable already set in the environment wins, so the hidden test's DATA_DIR applies.
+_ENV = os.path.join(HERE, ".env")
+if os.path.exists(_ENV):
+    for _line in open(_ENV, encoding="utf-8-sig"):
+        _key, _eq, _val = _line.strip().partition("=")
+        if _eq and not _key.startswith("#") and _val.strip():
+            os.environ.setdefault(_key.strip(), _val.strip().strip('"').strip("'"))
+
+from typing import Optional  # noqa: E402
+
+from fastapi import FastAPI  # noqa: E402
+from fastapi.responses import HTMLResponse  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
+
+import agent  # noqa: E402
+import ingest  # noqa: E402
+
+DATA_DIR = os.environ.get("DATA_DIR", os.path.join(HERE, "..", "data"))
+_t = time.time()
+def _fingerprint(d):
+    import hashlib
+    h = hashlib.sha256()
+    for root, _, files in sorted(os.walk(d)):
+        for f in sorted(files):
+            p = os.path.join(root, f)
+            h.update(f"{os.path.relpath(p, d)}|{os.path.getsize(p)}".encode())
+    return h.hexdigest()
+
+
+def _load():
+    """Index the documents. A prebuilt index is used only if it was built from exactly these files (names and sizes)."""
+    import pickle
+    cache = os.path.join(HERE, "cache", "index.pkl")
+    fp = _fingerprint(DATA_DIR)
+    if os.path.exists(cache):
+        try:
+            saved = pickle.load(open(cache, "rb"))
+            if saved["fingerprint"] == fp:
+                return saved["chunks"], saved["report"]
+        except Exception:
+            pass
+    chunks, report = ingest.load_chunks(DATA_DIR)
+    try:
+        pickle.dump({"fingerprint": fp, "chunks": chunks, "report": report}, open(cache, "wb"))
+    except OSError:   # read-only filesystem (Vercel): just keep it in memory
+        pass
+    return chunks, report
+
+
+CHUNKS, REPORT = _load()
+ASSISTANT = agent.Assistant(CHUNKS, os.path.join(DATA_DIR, "database", "lanesure_claims.db"))
+print(f"indexed {len(CHUNKS)} chunks from {len(REPORT)} files in {time.time() - _t:.1f}s")
+
+app = FastAPI(title="LaneSure claims desk assistant")
+
+
+class User(BaseModel):
+    id: str
+    role: str
+
+
+class Question(BaseModel):
+    question: str
+    user: User
+    conversation_id: Optional[str] = None
+
+
+@app.post("/ask")
+def ask(q: Question):
+    try:
+        return ASSISTANT.ask(q.question, {"id": q.user.id, "role": q.user.role}, q.conversation_id)
+    except Exception as e:  # never return a 500 to the caller
+        return {"answer": f"Sorry, I couldn't answer that ({type(e).__name__}).", "value": None, "sources": [], "refused": False}
+
+
+@app.get("/health")
+def health():
+    return {"chunks": len(CHUNKS), "files": len(REPORT)}
+
+
+@app.get("/", response_class=HTMLResponse)
+def home():
+    return open(os.path.join(HERE, "static", "index.html"), encoding="utf-8").read()
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))

@@ -1,0 +1,142 @@
+{
+ "file": "helpline_recording_0412.wav",
+ "engine": "openai-whisper base (local)",
+ "text": "Thank you for calling Lane Shure General Insurance. This call is recorded for quality. My name is Priya. How can I help you today? Hi Priya. This is Rajesh Mankat. I'm calling about my car claim. The claim number is CL-26-003158. Thank you, Mr. Mata. Could you confirm the registration number of the vehicle? MH-01, FL-3631. It's a tatanectson. Thank you. I can see the claim. It has been assessed and is waiting for approval. It has been waiting since September. Nobody calls me back. I want to make a formal complaint about this delay. I am sorry about the delay, Mr. Mata. I have registered your complaint on this call today, Wednesday, the 9th of December. The grievance team will contact you within the timelines in our grievance policy. Fun. Please make sure someone actually calls me. I will note that. Thank you for calling Lane Shure. Goodbye.",
+ "segments": [
+  {
+   "start": 0.0,
+   "end": 3.6,
+   "text": " Thank you for calling Lane Shure General Insurance."
+  },
+  {
+   "start": 3.6,
+   "end": 6.32,
+   "text": " This call is recorded for quality."
+  },
+  {
+   "start": 6.32,
+   "end": 8.24,
+   "text": " My name is Priya."
+  },
+  {
+   "start": 8.24,
+   "end": 11.040000000000001,
+   "text": " How can I help you today?"
+  },
+  {
+   "start": 11.040000000000001,
+   "end": 12.56,
+   "text": " Hi Priya."
+  },
+  {
+   "start": 12.56,
+   "end": 14.64,
+   "text": " This is Rajesh Mankat."
+  },
+  {
+   "start": 14.64,
+   "end": 17.2,
+   "text": " I'm calling about my car claim."
+  },
+  {
+   "start": 17.2,
+   "end": 23.92,
+   "text": " The claim number is CL-26-003158."
+  },
+  {
+   "start": 23.92,
+   "end": 26.560000000000002,
+   "text": " Thank you, Mr. Mata."
+  },
+  {
+   "start": 26.56,
+   "end": 30.4,
+   "text": " Could you confirm the registration number of the vehicle?"
+  },
+  {
+   "start": 30.4,
+   "end": 35.04,
+   "text": " MH-01, FL-3631."
+  },
+  {
+   "start": 35.04,
+   "end": 37.44,
+   "text": " It's a tatanectson."
+  },
+  {
+   "start": 37.44,
+   "end": 38.8,
+   "text": " Thank you."
+  },
+  {
+   "start": 38.8,
+   "end": 40.72,
+   "text": " I can see the claim."
+  },
+  {
+   "start": 40.72,
+   "end": 44.4,
+   "text": " It has been assessed and is waiting for approval."
+  },
+  {
+   "start": 44.4,
+   "end": 47.04,
+   "text": " It has been waiting since September."
+  },
+  {
+   "start": 47.04,
+   "end": 49.28,
+   "text": " Nobody calls me back."
+  },
+  {
+   "start": 49.28,
+   "end": 53.44,
+   "text": " I want to make a formal complaint about this delay."
+  },
+  {
+   "start": 53.519999999999996,
+   "end": 56.96,
+   "text": " I am sorry about the delay, Mr. Mata."
+  },
+  {
+   "start": 56.96,
+   "end": 60.8,
+   "text": " I have registered your complaint on this call today, Wednesday,"
+  },
+  {
+   "start": 60.8,
+   "end": 62.8,
+   "text": " the 9th of December."
+  },
+  {
+   "start": 62.8,
+   "end": 67.28,
+   "text": " The grievance team will contact you within the timelines in our grievance policy."
+  },
+  {
+   "start": 68.4,
+   "end": 69.68,
+   "text": " Fun."
+  },
+  {
+   "start": 69.68,
+   "end": 73.2,
+   "text": " Please make sure someone actually calls me."
+  },
+  {
+   "start": 73.2,
+   "end": 75.03999999999999,
+   "text": " I will note that."
+  },
+  {
+   "start": 75.03999999999999,
+   "end": 77.6,
+   "text": " Thank you for calling Lane Shure."
+  },
+  {
+   "start": 77.6,
+   "end": 79.6,
+   "text": " Goodbye."
+  }
+ ]
+}

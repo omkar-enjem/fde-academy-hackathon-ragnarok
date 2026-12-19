@@ -1,0 +1,6 @@
+{
+ "file": "20_Rate_Card_Addendum_RC-2027-01.pdf",
+ "engine": "vision transcription at build time (Claude Code reading the image); regenerate with tools/ocr_media.py and an OpenRouter vision model",
+ "text": "Rate Card Addendum RC-2027-01 (table image): Revised Schedule A: depreciation on parts replaced. Applies to private car policies that start on or after 1 January 2027.\nRubber, nylon and plastic parts: 35%\nTyres, tubes and batteries: 50%\nFibreglass components: 25%\nParts made of glass: Nil\nMetal parts, not exceeding 6 months: 0%; 6 months to 1 year: 5%; 1 to 2 years: 10%; 2 to 3 years: 15%; 3 to 4 years: 25%; 4 to 5 years: 35%; 5 to 10 years: 40%; above 10 years: 50%",
+ "readable": true
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaneSure claims desk assistant</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1d2733; }
+  h1 { font-size: 1.4rem; } label { font-size: .85rem; color: #555; }
+  textarea, input, select { width: 100%; box-sizing: border-box; padding: .5rem; margin: .2rem 0 .8rem; font: inherit; }
+  button { padding: .6rem 1rem; margin-right: .5rem; font: inherit; cursor: pointer; }
+  .row { display: flex; gap: 1rem; } .row > div { flex: 1; }
+  #out { background: #f4f6f8; padding: 1rem; border-radius: 6px; white-space: pre-wrap; min-height: 3rem; }
+  .src { font-size: .85rem; color: #335; } .refused { color: #a33; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>LaneSure claims desk assistant</h1>
+<div class="row">
+  <div><label>User ID</label><input id="uid" value="ST-003"></div>
+  <div><label>Role</label><select id="role"><option>claims_executive</option><option>claims_manager</option><option>customer</option></select></div>
+</div>
+<label>Question (type, or press Speak)</label>
+<textarea id="q" rows="3">Work out the payable amount on claim CL-26-0004802 under the policy terms.</textarea>
+<button id="speak">🎤 Speak</button><button id="ask">Ask</button><label><input type="checkbox" id="voice" checked style="width:auto"> read the answer aloud</label>
+<h3>Answer</h3>
+<div id="out"></div>
+<div id="srcs" class="src"></div>
+<script>
+const conv = "web-" + Math.random().toString(36).slice(2);
+async function ask() {
+  const body = { question: q.value, user: { id: uid.value, role: role.value }, conversation_id: conv };
+  out.textContent = "…"; srcs.innerHTML = "";
+  const r = await (await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  out.innerHTML = (r.refused ? '<span class="refused">Declined. </span>' : "") + r.answer.replace(/</g, "&lt;") +
+    (r.value !== null && r.value !== undefined ? "\n\nShort answer: " + r.value : "");
+  srcs.innerHTML = "<b>Sources</b><br>" + (r.sources || []).map(s => "• " + s.replace(/</g, "&lt;")).join("<br>");
+  if (voice.checked && window.speechSynthesis) {
+    const u = new SpeechSynthesisUtterance(r.answer + (r.sources && r.sources.length ? ". Source: " + r.sources[0] : ""));
+    u.lang = "en-IN"; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+}
+document.getElementById("ask").onclick = ask;
+document.getElementById("speak").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert("Speech recognition needs Chrome or Edge."); return; }
+  const rec = new SR(); rec.lang = "en-IN"; rec.interimResults = false;
+  rec.onresult = e => { q.value = e.results[0][0].transcript; ask(); };
+  rec.start();
+};
+</script>
+</body>
+</html>

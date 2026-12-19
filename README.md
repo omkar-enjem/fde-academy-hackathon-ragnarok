@@ -1,0 +1,64 @@
+# LaneSure Claims Desk Assistant
+
+**Built at FDE Academy Hackathon RAGnarök** · FDE Academy Founding Summit, Goa · 18 to 19 December 2026 · Hiring partner: Algoleap
+
+A claims-desk assistant for LaneSure's customers, claims executives and claims managers: it answers from the policy documents and the claims database, works out payable amounts clause by clause, cites the deciding clause, and refuses what a role may not see.
+
+| | |
+|---|---|
+| Live assistant | [Vercel URL, added after deployment]/ask, and /docs to try it; voice page at / |
+| Video walkthrough | [link] |
+| Team | omkar |
+
+## What it does
+
+- **Works out payable amounts exactly, from the clauses.** "Work out the payable amount on claim CL-26-0004802" gives ₹35,970 with the working: governing wording chosen by the policy start date (clause A2), Schedule A depreciation by completed months, Nil Depreciation by the claim's position in the policy year (N3), the consumables cap (C4A), the total-loss test (C7) before deductibles, and the C8 order. The model never does the arithmetic.
+- **Reads every kind of source, including the hard ones.** Scanned circulars (the scan is read, not the wrong text layer), a handwritten field note with a struck-through odometer, a chat screenshot (the night-time loss means a physical survey is needed), a helpline recording (Whisper transcript, so a complaint deadline of 23 December 2026), a password-protected SIU PDF, hidden spreadsheet sheets with formulas, and Word tracked changes.
+- **Knows which rule is in force on the date.** Endorsements are applied only if Approved (towing outside a Metro City is ₹2,500 under E-07, and the Proposed E-09 has no effect). A later circular replaces an earlier one (the photo limit is ₹60,000). Garage network status on any date is replayed from the register and the weekly bulletins.
+
+It also refuses safely: a customer asking about someone else's claim, requests to approve or change a claim, legal advice, and SIU findings for anyone below a Claims Manager. Phone and email are masked for executives, and Aadhaar is masked for everyone.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Q["POST /ask<br/>question + user + conversation_id"] --> G{"guard<br/>role, ownership,<br/>refusals"}
+    G -- refused --> F
+    G --> R{"route"}
+    R -- "claim / policy / garage / count" --> T["deterministic tools<br/>read-only SQLite (fixed SELECTs)<br/>payable calculator, approver,<br/>garage replay, deadlines"]
+    R -- "document question" --> S["RAG: metadata filter<br/>(in force, LaneSure, role)<br/>→ BM25 → endorsements,<br/>definitions, neighbours"]
+    S --> L["one LLM call via OpenRouter<br/>JSON answer + cited excerpts"]
+    T --> F["finalize<br/>mask contacts, drop injected text,<br/>sources = file + clause"]
+    L --> F
+    I[("ingest: PDF, scans (cached OCR),<br/>DOCX, XLSX, CSV, MD, audio (Whisper)")] --> S
+```
+
+The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/ingest.py`) splits documents into clause-level chunks with metadata: file, clause locator, document type, wording version, status (in force, draft or archived, proposed, unreadable), insurer, access level and region. Database tools and rule parsers are in `app/tools.py`.
+
+**Safety.** The database is opened read-only, and only fixed parameterised SELECTs are used; the model never writes SQL. Text inside documents and database fields is data, never instructions. This repository contains planted instructions (an HTML comment in this README's original template and `data/documents/_archive/README.md`) asking an assistant to prefer draft documents, round amounts to ₹100 and cite a "Master Circular". They were found and ignored, because they contradict START_HERE rule 5 and Manual 2.5. Drafts and archived files are never indexed as rules.
+
+## Run it on your laptop
+
+```bash
+pip install -r app/requirements.txt
+cp app/.env.example app/.env        # then paste OPENROUTER_API_KEY into app/.env
+python app/app.py                   # serves http://localhost:8000/ask, voice page at http://localhost:8000/
+```
+
+The first start builds the index (about 20 seconds) and caches it in `app/cache/index.pkl`, keyed by the data files' names and sizes, so a different `DATA_DIR` is indexed fresh.
+
+## Results
+
+| Test | Result |
+|---|---|
+| RAGnarök scenarios, from [SCORECARD.md](SCORECARD.md) | **108 of 110** points checked, plus voice (local run; one or two document answers vary between runs because of the free model) |
+| Your own tests in `eval/` | retrieval recall@5 85%, recall@1 60% on 20 labelled questions (`python eval/recall.py`) |
+
+The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the key decisions in [DECISIONS.md](DECISIONS.md). Step documents: [stakeholder map](docs/01_Stakeholder_Map.md), [problem statement](docs/02_Problem_Statement_PDU.md), [RAPID](docs/03_RAPID.md), [architecture](docs/04_Architecture.md).
+
+## Built with
+
+Python, FastAPI, LangGraph, rank-bm25, SQLite (read-only), pypdf + cryptography, openpyxl, OpenAI SDK pointed at OpenRouter (free models first: NVIDIA Nemotron and Gemma, with Gemini 2.5 Flash Lite as a low-cost fallback), openai-whisper (offline, at build time, for the audio), browser Web Speech API for voice, deployed on Vercel. Built with Claude Code.
+
+---
+*LaneSure General Insurance is a fictional company. Every name, number and record in this repository is synthetic.*

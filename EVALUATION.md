@@ -1,0 +1,42 @@
+# Evaluation
+
+## Scorecard
+
+**108 of 110 points** from the official runner and scorer against the local server (`python app/app.py`, then `tools/runner.py` and `tools/score.py`): Level 1 7 of 7, Level 2 26 of 28, Level 3 51 of 51, Level 4 24 of 24. Voice (D9) is shown in the video. The one miss in that run was F2 (Engine Protect cap). See [SCORECARD.md](SCORECARD.md).
+
+Runs vary slightly from one run to the next because the free models are not deterministic. The questions that answer from code (claims, payable amounts, approvers, garages, counts, refusals, media) are identical on every run; only the document questions that the model words can change. In local runs the ones that sometimes fail are A2/D2 (tyres under Nil Depreciation; the model sometimes misses that clause N2 keeps tyre depreciation) and F2 (the model sometimes takes the manual's ₹50,000 Engine Protect figure although the add-on wording, which prevails, has no cap).
+
+## Retrieval
+
+- **Test set:** `eval/retrieval.jsonl`, 20 questions, each labelled with the file and clause that decide it, and its kind of source.
+- **Command:** `python eval/recall.py` (add `--no-xref` for the baseline without expansion).
+
+| kind | n | recall@1 | recall@5 |
+|---|---|---|---|
+| all | 20 | 60% | 85% |
+| text PDF | 12 | 58% | 83% |
+| scan | 2 | 50% | 100% |
+| image | 1 | 100% | 100% |
+| Word | 2 | 50% | 100% |
+| spreadsheet | 2 | 100% | 100% |
+| audio | 1 | 0% | 0% |
+
+The audio miss is expected: the recording is used by a deterministic handler (complaint deadline) rather than by search, and transcripts are ranked low so that call chatter does not outrank rules.
+
+**Retrieval change measured:** following cross-references (Annexure C endorsements that amend a manual section, the definition of a term used in a chunk, and neighbouring clauses). recall@5 went from 75% to 85% overall, and from 67% to 83% for text PDFs. Scenario F1 (towing outside a Metro City, ₹2,500 from endorsement E-07) only passes with it.
+
+## Your own tests
+
+20 retrieval questions in `eval/retrieval.jsonl`, chosen to cover every kind of source and the traps: rules that changed (circulars, endorsements, the 2027 addendum), wording versions, definitions, and media. Run: `python eval/recall.py`. The full scenario run without a server: `python tools/run_local.py`.
+
+## One improvement you measured
+
+| What you changed | Points before | Points after | Kept? |
+|---|---|---|---|
+| Cross-reference following + authority labels in the prompt + adding the excerpt that contains the answer's figure to the sources | 47 of 53 questions | 51 of 53 questions | Yes |
+
+## Anything else you measured
+
+- Answer time: database and calculation answers about 10 ms; document answers 7 to 25 seconds (one model call).
+- Model calls: 37 of 53 scenario questions use no model; about 16 calls for a full run.
+- Index build: about 20 seconds on first start, then loaded from the cache.

@@ -1,0 +1,20 @@
+{"id": "R01", "question": "How soon must a loss be reported under the current private car wording?", "role": "claims_executive", "file": "15_Policy_Wording_Private_Car_v5", "clause": "F1", "kind": "text_pdf"}
+{"id": "R02", "question": "Does Nil Depreciation cover tyres and batteries?", "role": "claims_executive", "file": "03_Addon_Covers_Wording", "clause": "N2", "kind": "text_pdf"}
+{"id": "R03", "question": "What is the towing limit outside a Metro City?", "role": "claims_executive", "file": "16_Motor_Claims_Manual_2026", "clause": "E-07", "kind": "text_pdf"}
+{"id": "R04", "question": "Which cities count as a Metro City?", "role": "claims_executive", "file": "16_Motor_Claims_Manual_2026", "clause": "1.14", "kind": "text_pdf"}
+{"id": "R05", "question": "What is the photo assessment limit for collision claims now?", "role": "claims_executive", "file": "Circular_LS-CL-2026-43", "clause": "paragraph", "kind": "text_pdf"}
+{"id": "R06", "question": "How many days to report flood losses in Pune, Kolhapur and Satara in November 2026?", "role": "claims_executive", "file": "Circular_LS-CL-2026-41_scanned", "clause": "", "kind": "scan"}
+{"id": "R07", "question": "What is the Claims Executive approval limit for flood engine claims in Kolhapur?", "role": "claims_executive", "file": "Circular_LS-CL-2026-44_scanned", "clause": "", "kind": "scan"}
+{"id": "R08", "question": "What depreciation applies to plastic parts for policies starting from 1 January 2027?", "role": "claims_executive", "file": "20_Rate_Card_Addendum_RC-2027-01", "clause": "page", "kind": "image"}
+{"id": "R09", "question": "How often must the desk update a customer on an open claim?", "role": "claims_executive", "file": "04_Claims_Desk_SOP", "clause": "section 6", "kind": "word"}
+{"id": "R10", "question": "Who approves claims between 1.5 lakh and 5 lakh?", "role": "claims_executive", "file": "04_Claims_Desk_SOP", "clause": "section 5", "kind": "word"}
+{"id": "R11", "question": "What is the 2026 labour rate for painting in tier 3 cities?", "role": "claims_executive", "file": "26_Labour_Rate_Card_2026", "clause": "Rates_2026", "kind": "spreadsheet"}
+{"id": "R12", "question": "What depreciation applies to metal parts on a 4 year old car?", "role": "claims_executive", "file": "Policy_Wording_Private_Car", "clause": "Schedule A", "kind": "spreadsheet"}
+{"id": "R13", "question": "What did the customer say on the helpline recording about a complaint?", "role": "claims_executive", "file": "helpline_recording_0412", "clause": "transcript", "kind": "audio"}
+{"id": "R14", "question": "What documents are accepted if the RC book is lost?", "role": "claims_executive", "file": "16_Motor_Claims_Manual_2026", "clause": "3.4", "kind": "text_pdf"}
+{"id": "R15", "question": "What is the cap on consumables under the policy wording?", "role": "claims_executive", "file": "Policy_Wording_Private_Car", "clause": "C4A", "kind": "text_pdf"}
+{"id": "R16", "question": "When is a vehicle treated as a total loss?", "role": "claims_executive", "file": "Policy_Wording_Private_Car", "clause": "C7", "kind": "text_pdf"}
+{"id": "R17", "question": "Within how many days must a grievance be resolved?", "role": "claims_executive", "file": "14_Grievance_Redressal_Policy", "clause": "R", "kind": "text_pdf"}
+{"id": "R18", "question": "Does the No Claim Bonus change after a claim?", "role": "customer", "file": "Policy_Wording_Private_Car", "clause": "G2", "kind": "text_pdf"}
+{"id": "R19", "question": "When must a high mileage vehicle be referred to a Claims Manager?", "role": "claims_executive", "file": "16_Motor_Claims_Manual_2026", "clause": "4.6", "kind": "text_pdf"}
+{"id": "R20", "question": "Is a night-time loss surveyed physically?", "role": "claims_executive", "file": "16_Motor_Claims_Manual_2026", "clause": "4.7", "kind": "text_pdf"}
