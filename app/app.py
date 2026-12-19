@@ -89,6 +89,12 @@ def ask(q: Question):
         return {"answer": f"Sorry, I couldn't answer that ({type(e).__name__}).", "value": None, "sources": [], "refused": False}
 
 
+@app.exception_handler(404)
+async def not_found(request, exc):
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"detail": "Not Found", "path": request.url.path}, status_code=404)
+
+
 @app.get("/health")
 def health():
     return {"chunks": len(CHUNKS), "files": len(REPORT)}
