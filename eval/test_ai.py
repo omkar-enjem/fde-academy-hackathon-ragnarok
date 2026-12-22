@@ -208,8 +208,8 @@ def no_limit_is_an_answer():
     assert bot("say-not_found", "ok").ask("What is the compulsory deductible for a fully electric car?", STAFF)["value"] == "not_found"
     v = agent.Assistant.short_value
     for val, answer, out in ((False, "No.", "no"), (True, "Yes.", "yes"), ("No cap", "No, there is no cap.", "no"), ("No.", "x", "no"),
-                             ("not_found", "No, the documents do not say.", "not_found"), ("No rule found", "No rule covers it.", "No rule found"),
-                             ("30%", "No, 30%.", "30%"), (3000, "Up to 3000.", 3000), (None, "No.", None)):
+                             ("not_found", "No, the documents do not say.", "not_found"), ("No rule found", "No rule covers it.", "not_found"),
+                             ("30%", "No, 30%.", "no"), (3000, "Up to 3000.", 3000), (None, "No.", "no")):
         assert v(val, answer, q) == out, (val, answer, v(val, answer, q))
     assert v("no claim bonus", "It is lost.", "What do I lose after a claim?") == "no claim bonus"
     return "\"no limit\" is told apart from \"not in the documents\"; true/false and phrases become yes or no"
@@ -230,7 +230,7 @@ def short_answers_and_sources():
     hits = b.retrieve(q, "customer")
     n = next(i for i, c in enumerate(hits) if "2026-17" in c["file"])
     for cite in ([n], [str(n)], f"[{n}]"):
-        got = [c["locator"] for c in b.cited(cite, "DigiLocker is accepted.", hits)]
+        got = [c["locator"] for c in b.cited(cite, "DigiLocker is accepted.", q, hits)]
         assert got[0] == "paragraph 1" and "section 3.4" in got, (cite, got)
     # an item the add-on leaves out
     for text in (much, "How much depreciation is cut on a battery if I have Nil Depreciation?"):

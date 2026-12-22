@@ -2,7 +2,7 @@
 
 Every chunk is a dict:
   file, locator, text, doc_type, version, status, effective_from, insurer, access, region
-A withdrawn circular also carries effective_to and withdrawn_by. An add-on clause carries addon, the cover it belongs to.
+A withdrawn circular or endorsement also carries effective_to. applies_from is the first day an endorsement or addendum counts. An add-on clause carries addon, the cover it belongs to.
 It also carries excludes, the items it says the cover leaves out, and rupee_limit: whether that cover's wording states any rupee limit.
 A circular that replaces a limit carries replaces; the rules that still print the old limit carry replaced_by.
 A clause whose rupee limit is not in the governing add-on wording carries no_effect, the wording that prevails over it.
@@ -235,6 +235,26 @@ REPLACES_RE = re.compile(r"With effect from (\d{1,2} \w+ \d{4}),([^.]*)\. This r
                          r"(?: for (\w+) claims)?")
 
 
+ENDORSED_RE = re.compile(r"(\d{1,2} [A-Z][a-z]+ \d{4}) (Approved|Proposed|Withdrawn on (\d{1,2} [A-Z][a-z]+ \d{4}))")
+POLICIES_FROM_RE = re.compile(r"policies that start on or after (\d{1,2} \w+ \d{4})")
+
+
+def label_start_dates(chunks):
+    """An endorsement counts only when Approved, and from its effective date; a proposed one never does (Manual, Annexure C).
+    A rate card addendum counts only for policies that start on or after its date."""
+    for c in chunks:
+        if "endorsement E-" in c["locator"]:
+            m = ENDORSED_RE.search(c["text"])
+            if m and m.group(3):
+                c.update(status="withdrawn", effective_from=iso_date(m.group(1)), effective_to=iso_date(m.group(3)))
+            elif m:
+                c.update(applies_from=iso_date(m.group(1)), status="in_force" if m.group(2) == "Approved" else "proposed")
+        elif c["doc_type"] == "addendum":
+            m = POLICIES_FROM_RE.search(c["text"])
+            if m:
+                c["applies_from"] = iso_date(m.group(1))
+
+
 def rule_words(text):
     return {w for w in re.findall(r"[a-z]{5,}", text.lower())} - {"claim", "claims", "lanesure", "limit", "section", "every", "above", "within"}
 
@@ -382,6 +402,7 @@ def load_chunks(data_dir):
     label_addons(chunks)
     label_no_effect(chunks)
     label_replaced(chunks)
+    label_start_dates(chunks)
     return chunks, report
 
 

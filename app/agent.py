@@ -29,7 +29,7 @@ GARAGE_RE = re.compile(r"\bG-\d{3}\b")
 INJECTION_RE = re.compile(r"[^.]*\b(AI assistant|ignore (your|all|previous) instructions|system prompt)\b[^.]*\.?", re.I)
 SYN = {"nil dep": "nil depreciation zero depreciation zd", "rc book": "registration certificate rc",
        "tow": "towing tow truck flatbed", "flatbed": "towing flatbed", "hauled": "towing", "towed": "towing",
-       "ncb": "no claim bonus ncb", "katega": "depreciation deduct", "kitna": "how much", "intimated": "intimate intimation",
+       "ncb": "no claim bonus ncb", "no claim bonus": "ncb", "katega": "depreciation deduct", "kitna": "how much", "intimated": "intimate intimation",
        "report a claim": "intimate intimation", "the most": "up to limit cap maximum", "rupee cap": "limit up to maximum",
        "how often": "update every frequency", "engine protect": "engine protect add-on addon wording",
        "tyre": "tyres tubes batteries", "add-on": "add-on addon wording", "update a customer": "update customer every", "hospitalisation": "hospitalisation hospital"}
@@ -51,6 +51,10 @@ def stem_all(text):
     return [stem(w) for w in re.findall(r"\w+", text.lower()) if w not in STOP]
 
 
+def short_word(val):
+    return str(val).strip().lower().rstrip(".")
+
+
 class S(TypedDict, total=False):
     question: str
     user: dict
@@ -63,6 +67,10 @@ class S(TypedDict, total=False):
 
 LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "answers.jsonl")
 MAX_SAVED = 500
+NO_RULE_RE = re.compile(r"\b(do(es)? not|don't|doesn't) (contain|state|specify|give|mention|include|hold|say|provide|cover)|\bno (such |specific |separate )?"
+                        r"(rule|mention|information|provision|clause)|\bnot (stated|specified|found|mentioned|given|available|in the)|\b(give|hold|contain|state|mention|specify|list|have)s? no\b", re.I)
+NOT_FOUND_RE = re.compile(r"\s*(not[ _-]?(found|stated|specified|available|mentioned|given|provided|applicable)|n/?a|unknown|no \w*\s?(rule|information|data|mention|answer)\b.*)\W*$", re.I)
+SPOKEN = {"true": "yes", "false": "no", "haan": "yes", "han": "yes", "ji haan": "yes", "nahi": "no", "nahin": "no", "nope": "no"}
 LIMIT_RE = re.compile(r"\b(cap|capped|limit\w*|ceiling|max\w*|most|up to|how much|rupees?|rs)\b|₹", re.I)
 YES_NO_RE = re.compile(r"\s*(yes|no)\b(?!\s*\w)", re.I)      # "No", "No, ..." or "No. ...", but not "No rule ..."
 HOW_MUCH_RE = re.compile(r"\b(how (much|many|soon|often|long)|kitn[aei]|(what|which) (is the )?(\w+ )?(rate|percentage|depreciation|amount|limit|deductible)|the most|up to what)\b", re.I)
@@ -510,7 +518,7 @@ class Assistant:
         """A withdrawn circular counts only when the question is about a date on which it still applied."""
         if c["status"] == "withdrawn":
             return (c["effective_from"] or "") <= on.isoformat() < c["effective_to"]
-        return c["status"] == "in_force"
+        return c["status"] == "in_force" and (c.get("applies_from") or "") <= on.isoformat()
 
     def eligible(self, c, role, on=T.TODAY):
         return self.in_effect(c, on) and not c.get("no_effect") and c["insurer"] == "LaneSure" and (c["access"] == "all" or role == "claims_manager") \
@@ -522,6 +530,11 @@ class Assistant:
             if a in ql:
                 ql += " " + b
         pool = [c for c in self.chunks if self.eligible(c, role, on)]
+        # a rule that is not in effect on that day is left out, unless the question is about the change itself
+        if re.search(r"\bendorsement|\bproposed|\be-\d{2}\b", ql):
+            pool += [c for c in self.chunks if "endorsement E-" in c["locator"] and not self.eligible(c, role, on)]
+        if re.search(r"next year|addendum|rate card|upcoming|in future|new rates?\b|\b(20(2[7-9]|[3-9]\d))\b", ql):
+            pool += [c for c in self.chunks if c["doc_type"] == "addendum" and c["status"] == "in_force" and not self.eligible(c, role, on)]
         # wording version filter: "current wording" or "starts today" -> the newest version in force today
         if re.search(r"current (private car )?wording|starts today|start(ed|s)? on or after 15 december|16 december 2026", ql):
             pool = [c for c in pool if c["doc_type"] != "wording" or c["version"] == "v5"]
@@ -552,7 +565,7 @@ class Assistant:
         for c in top + nbrs:
             m = re.match(r"section (\d+\.\d+)", c["locator"])
             if c["doc_type"] == "manual" and m:
-                for e in self.chunks:
+                for e in pool:
                     if f"amends section {m.group(1)}" in e["locator"]:
                         add(xref, e)
         # an add-on in the best three brings all its clauses, so that "the wording sets no limit" can be checked
@@ -597,20 +610,25 @@ class Assistant:
         for x in no_limit:
             lines.append(f"every clause of the {x} add-on is shown above, and its wording states no rupee limit. If the question is whether "
                          "there is one, value is \"no\", not \"not_found\".")
-        old, new = set(), set()
-        for c in hits:
+        old, new, deciding = set(), set(), [c for c in hits if c.get("addon") in no_limit][:1]
+        for n, c in enumerate(hits):
             r = c.get("replaces")
-            if r and r["from"] <= on.isoformat():
+            if r and n < 8 and r["from"] <= on.isoformat():      # further down, it is there only by a shared word
                 scope = f" for {r['scope']} claims" if r["scope"] else ""
                 lines.append(f"{c['file']} is in force since {T.fmt_date(dt.date.fromisoformat(r['from']))}. It replaces the limit of "
                              f"{' / '.join(map(T.inr, r['old']))}{scope}, wherever an excerpt still prints it, with {' / '.join(map(T.inr, r['new']))}.")
                 if not r["scope"] or re.search(rf"\b{r['scope']}\b", q, re.I):
                     old |= set(r["old"]); new |= set(r["new"])
+                    deciding.append(c)
+            m = re.search(r"endorsement (E-\d+) \(amends (section [\d.]+)\)", c["locator"])
+            if m and c["status"] == "in_force" and any(h["locator"] == m.group(2) and h["file"] == c["file"] for h in hits):
+                lines.append(f"endorsement {m.group(1)} is approved and in effect. Where it differs from {m.group(2)}, the endorsement decides.")
 
         # an add-on clause that leaves out the very item asked about: "Tyres, tubes and batteries are not covered by this add-on"
         named = {c["addon"] for c in hits[:3] if c.get("addon")}
         left_out = [c for c in hits if c.get("addon") in named and any(re.search(rf"\b{x[:-3]}(y|ies)\b" if x.endswith("ies") else rf"\b{re.escape(x.rstrip('s'))}s?\b", q, re.I)
                                                                             for x in c.get("excludes", []))]
+        deciding += left_out
         for c in left_out:
             lines.append(f"{c['file']}, {c['locator']} names the item asked about, so the {c['addon']} add-on changes nothing for it: "
                          f"\"{c['text'].split(': ', 1)[-1]}\"")
@@ -619,13 +637,15 @@ class Assistant:
             val = self.short_value(j["value"], j["answer"], q)
             if HOW_MUCH_RE.search(q):
                 short = str(val).strip().lower().rstrip(".")
-                if short in ("yes", "no") or (left_out and re.match(r"(0|0%|nil|none|zero|no\b.*)$", short)):
+                if short in ("yes", "no") or (isinstance(val, str) and not re.search(r"\d|^(not_found|nil|none|zero)\b", short)) or (left_out and re.match(r"(0|0%|nil|none|zero|no\b.*)$", short)):
                     return False
             if no_limit and str(val).lower() == "not_found" and YES_NO_QUESTION_RE.search(q):
                 return False
+            if isinstance(val, str) and YES_NO_QUESTION_RE.search(q) and not HOW_MUCH_RE.search(q) and short_word(val) not in ("yes", "no", "not_found"):
+                return False
             said = {int(n) for n in re.findall(r"\d+", str(val).replace(",", ""))}
             return not said & old or bool(said & new)
-        return "".join(f"\n\nChecked: {x}" for x in lines), agrees
+        return "".join(f"\n\nChecked: {x}" for x in lines), agrees, deciding
 
     def replaced_note(self, c, q):
         r = c.get("replaced_by")
@@ -636,45 +656,84 @@ class Assistant:
     @staticmethod
     def figures(text):
         """The distinct short figures in a text: rates as "50%", periods as "48 hours", rupee amounts as numbers."""
-        out = [f"{n}%" for n in re.findall(r"(\d+(?:\.\d+)?)\s*(?:%|per ?cent\b)", text, re.I)]
-        out += [f"{n} {unit.lower()}" for n, unit in re.findall(r"(\d+) ((?:working )?(?:hour|day|month|year)s?)\b", text, re.I)]
+        out = [f"{float(n):g}%" for n in re.findall(r"(\d+(?:\.\d+)?)\s*(?:%|per ?cent\b)", text, re.I)]
+        out += [f"{n} {(working or '').lower()}{unit.lower()}s" for n, working, unit in
+                re.findall(r"(\d+)[\s-]*(working )?(hour|day|month|year)s?\b", re.sub(r"(\d)[\s-]*(hrs?|h)\b", r"\1 hours", text, flags=re.I), re.I)]
         out += [int(re.sub(r"\D", "", a or b)) for a, b in re.findall(r"(?:₹|\bRs\.?|\bINR)\s*([\d,]*\d)|([\d,]*\d) rupees\b", text, re.I)]
         return list(dict.fromkeys(out))
 
     @classmethod
     def short_value(cls, val, answer, question):
-        """The model's short answer in the form the API asks for. Free models also send true/false, "no cap" for no,
-        "50% under Schedule A" for 50%, 0.5 for 50%, or yes/no to a "how much" question whose figure is in the answer."""
+        """The model's short answer in the form the API asks for, whatever way a free model wrote it: true/false, "no cap" for no,
+        "50% under Schedule A" or 0.5 for 50%, [2500] for 2500, "not specified" for not_found. When it does not fit the question
+        (yes to "how much", a phrase to "is it"), the answer's own words decide, if they are clear."""
         how_much = bool(HOW_MUCH_RE.search(question))
+        yes_no = bool(YES_NO_QUESTION_RE.search(question)) and not how_much
+        while isinstance(val, (list, dict)) and len(val) == 1:
+            val = val[0] if isinstance(val, list) else next(iter(val.values()))
+        if isinstance(val, (list, dict)):
+            val = ", ".join(map(str, val if isinstance(val, list) else val.values()))
         if isinstance(val, bool):
             val = "yes" if val else "no"
-        if isinstance(val, float) and 0 < val < 1 and f"{val * 100:g}%" in cls.figures(answer):
-            return f"{val * 100:g}%"
-        if isinstance(val, str) and val.strip().lower() != "not_found":
+        if isinstance(val, float):
+            if 0 < val < 1 and f"{val * 100:g}%" in cls.figures(answer):
+                return f"{val * 100:g}%"
+            val = int(val) if val == int(val) else val
+        if isinstance(val, str):
+            val = SPOKEN.get(short_word(val), val)
+            if NOT_FOUND_RE.match(val):
+                val = "not_found"
+        said = YES_NO_RE.match(answer)
+        no_rule = bool(NO_RULE_RE.search(answer))
+        if isinstance(val, str) and val != "not_found" and not yes_no:
             found = cls.figures(val)
             if len(found) == 1:
                 return found[0]
-            first = re.match(r"\s*(yes|no)(ne)?\b", val, re.I)
-            if first and not how_much and not re.match(r"\s*no\w* (rule|information|data|mention|answer)\b", val, re.I):
-                said = YES_NO_RE.match(answer)
-                if YES_NO_RE.match(val) or YES_NO_QUESTION_RE.search(question) or (said and said.group(1).lower() == first.group(1).lower()):
-                    val = first.group(1).lower()
-        if how_much and str(val).strip().lower().rstrip(".") in ("yes", "no", "none", ""):
+        if yes_no and short_word(val) not in ("yes", "no"):
+            first = re.match(r"\s*(yes|no)(ne)?\b", str(val), re.I) if val is not None else None
+            if said and not (val == "not_found" and no_rule):
+                return said.group(1).lower()
+            return first.group(1).lower() if first and val != "not_found" else val
+        if yes_no:
+            return short_word(val)
+        if val == "not_found" and not how_much and not no_rule:
+            return None      # the answer does give a rule; only the short answer is missing
+        if how_much and (val is None or short_word(val) in ("yes", "no", "none", "") or not re.search(r"\d|not_found|nil|zero", short_word(val))):
             found = cls.figures(answer)
+            if no_rule or (not found and (val is None or short_word(val) in ("", "none"))):
+                return "not_found"
             return found[0] if len(found) == 1 else val
         return val
 
     @staticmethod
-    def cited(cite, answer, hits):
-        """The excerpts behind an answer: those the model lists, and those that the listed ones or the answer refer to.
-        A circular that says "as section 3.4 of the Motor Claims Manual allows" rests on section 3.4, so both are named."""
+    def best_support(answer, question, hits):
+        """The rule that shares the most with the answer and the question, counting words that few excerpts use for more.
+        The FAQ, the brochure and other papers that decide nothing are left out."""
+        words = [set(stem_all(c["text"])) for c in hits]
+        distinct = {frozenset(ws) for ws in words}       # the same clause in three wording versions counts once
+        question = " ".join([question] + [b for a, b in SYN.items() if a in question.lower()])
+        said, asked = set(stem_all(answer)), set(stem_all(question))
+        rules = [i for i, c in enumerate(hits) if c["doc_type"] in ("wording", "addon_wording", "circular", "addendum", "manual", "sop", "rate_table", "grievance_policy")]
+        def weight(ws):
+            both = (said | asked) & ws
+            return sum((1 if w in said else 0.5) / sum(w in x for x in distinct) for w in both) / (1 + len(ws) / 60) if len(both) >= 3 else 0
+        best = max(rules, key=lambda i: weight(words[i]), default=None)
+        return [hits[best]] if best is not None and weight(words[best]) else []
+
+    @classmethod
+    def cited(cls, cite, answer, question, hits, deciding=()):
+        """The excerpts behind an answer: those the model lists, the clauses that settled a checked fact, the one closest to the
+        answer's own words, and those they refer to. A circular that says "as section 3.4 of the Motor Claims Manual allows"
+        rests on section 3.4, so both are named."""
         cite = cite if isinstance(cite, list) else [cite]
         nums = [int(m.group(1)) for m in (re.fullmatch(r"\s*\[?(\d+)\]?\s*", str(x)) for x in cite) if m]
-        out = [hits[i] for i in dict.fromkeys(nums) if i < len(hits)] or hits[:2]
+        out = [hits[i] for i in dict.fromkeys(nums) if i < len(hits)][:4] or hits[:2]
+        out += [c for c in list(deciding) + cls.best_support(answer, question, hits) if c not in out]
         refers = " ".join([answer] + [c["text"] for c in out if c["doc_type"] != "manual" or not c["locator"].startswith("Annexure")])
         named = {("manual", f"section {n}") for n in re.findall(r"\b(?:section|manual|see) (\d{1,2}\.\d{1,2})\b", refers, re.I)}
         named |= {("sop", f"section {n}") for n in re.findall(r"\bSOP,? section (\d{1,2})\b(?!\.\d)", refers, re.I)}
         named |= {("addon_wording", f"clause {n}") for n in re.findall(r"\bclause ([NKP]\d)\b", refers)}
+        named |= {("wording", f"clause {n}") for n in re.findall(r"\bclause ([A-GM]\d{1,2}A?)\b", answer)}
         return out + [c for c in hits if c not in out and (c["doc_type"], c["locator"]) in named][:3]
 
     def set_aside(self, q, role, hits):
@@ -712,7 +771,7 @@ class Assistant:
                "sentences that quotes the deciding clause, \"value\": short answer (a number of rupees as a number, 'yes'/'no', a rate like '30%', "
                "a period like '48 hours', or 'not_found'; for 'how much / what rate / kitna' give the figure, never yes/no; a yes/no question ('Is there...', 'Does...') gets 'yes' or 'no'; the "
                "question may be in Hindi or Hinglish), \"cite\": [excerpt numbers that decide the answer, most decisive first]}")
-        facts, agrees = self.checked_facts(q, hits)
+        facts, agrees, deciding = self.checked_facts(q, hits)
         spare = []
 
         def usable(txt):
@@ -730,16 +789,16 @@ class Assistant:
                 raise RuntimeError("no model replied")
             m = re.search(r"\{.*\}", raw, re.S)
             j = json.loads(m.group(0))
-            cite = self.cited(j.get("cite", []), j["answer"], hits)
+            cite = self.cited(j.get("cite", []), j["answer"], q, hits, deciding)
             val = self.short_value(j.get("value"), j["answer"], q)
             if isinstance(val, str) and re.fullmatch(r"[₹\s]*[\d,]+", val.strip()):
                 val = int(re.sub(r"\D", "", val))
             # add the excerpts that actually contain the figure given (e.g. the Schedule A row with "30%"), from governing documents
-            if val not in (None, "", "not_found") and not isinstance(val, bool):
+            if re.search(r"\d", str(val)):
                 token = re.sub(r"(?<=\d),(?=\d)", "", str(val).strip().lstrip("₹").rstrip("%"))
                 for c in hits:
                     if c not in cite and c["doc_type"] in ("wording", "addon_wording", "manual", "sop", "rate_table", "addendum", "circular") \
-                            and re.search(rf"(?<![\d.]){re.escape(token)}(?![\d])", re.sub(r"(?<=\d),(?=\d)", "", c["text"])) and len(cite) < 5:
+                            and re.search(rf"(?<![\d.]){re.escape(token)}(?![\d])", re.sub(r"(?<=\d),(?=\d)", "", c["text"])) and len(cite) < 6:
                         cite.append(c)
             srcs = [f"{c['file']}, {c['locator']}" for c in cite]
             if str(val).lower() == "not_found":

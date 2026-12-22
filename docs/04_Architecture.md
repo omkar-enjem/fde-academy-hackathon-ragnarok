@@ -86,6 +86,7 @@ Chunk at the level the answer is decided at: a clause, a manual section, one cir
 | `region` / `cities` | West-3, North-2, Pune | Circulars apply to named places |
 | `authority` | Head of Claims, regional office | Which document wins (Manual 16 §2) |
 | `replaces` / `replaced_by` | circular 2026/43: ₹50,000 becomes ₹60,000 for collision claims from 14 December 2026 | Marks every clause that still prints the old limit |
+| `applies_from` | the 2027 rate card addendum, an approved endorsement | The first day the rule counts; before it, and for proposed or withdrawn endorsements, the text is left out unless the question is about it (Manual 16 Annexure C) |
 | `addon` | Engine Protect | Which add-on a clause belongs to |
 | `no_effect` | ₹50,000 in Manual 6.4 | An add-on limit that the add-on wording does not state; the wording prevails (Manual 16 §2.1) |
 | `insurer` | LaneSure / other | Other insurers' papers are excluded (scenario F4) |

@@ -53,6 +53,6 @@
 - **Context:** the same question went to different free models and got different answers. Circular 2026/43 raised the photo limit to ₹60,000 for collision claims, but five other clauses still print ₹50,000, and one model followed those.
 - **Options:** (a) drop models until one is left; (b) answer that question with a fixed rule; (c) label the replaced limit when the files are read, tell the model, and pass over a reply that still uses the old amount.
 - **Chosen because:** (c) works the same for every model, and for any circular that says it "replaces the limit in" a section. Flood claims and earlier dates keep the old limit.
-- **Also checked in code:** the form of the short answer (yes or no, 50%, 48 hours), an item that an add-on clause leaves out, and a section that a cited document rests on, which is added to the sources.
+- **Also done in code:** proposed, withdrawn and not-yet-started endorsements and the 2027 rate card are left out unless the question is about them. The code also checks the form of the short answer (yes or no, 50%, 48 hours), items that an add-on clause leaves out, and the sources: the clause closest to the answer, and any section it rests on, are always named.
 - **Trade-off:** a circular that changes a limit in other words is not recognised; there the model must read the chain itself.
 - **Revisit when:** a new circular uses different wording. Then extend `label_replaced` in `app/ingest.py`.
