@@ -25,18 +25,24 @@ It also refuses safely: a customer asking about someone else's claim, requests t
 ## How it works
 
 ```mermaid
-flowchart LR
-    Q["POST /ask<br/>question + user + conversation_id"] --> G{"guard<br/>role, ownership,<br/>refusals"}
-    G -- refused --> F
-    G --> R{"route"}
-    R -- "claim / policy / garage / count" --> T["deterministic tools<br/>read-only SQLite (fixed SELECTs)<br/>payable calculator, approver,<br/>garage replay, deadlines,<br/>data warnings for staff"]
-    R -- "document question" --> S["RAG: metadata filter<br/>(in force, LaneSure, role)<br/>→ BM25 → endorsements,<br/>definitions, neighbours"]
-    S --> L["free AI models<br/>Groq first, OpenRouter as backup<br/>reply checked against the labels"]
-    T --> F["finalize<br/>mask contacts, drop injected text,<br/>sources = file + clause"]
-    L --> F
-    I[("ingest: PDF, scans (cached OCR),<br/>DOCX, XLSX, CSV, MD, audio (Whisper)")] --> C["label each clause<br/>version, access, withdrawn circulars,<br/>replaced and overridden limits"]
-    C --> S
+flowchart TB
+    A([Question + user + role]) --> G{Is this person<br/>allowed to ask this?}
+    G -->|no| R[Politely decline]
+    G -->|yes| RT{What kind of<br/>question is it?}
+    RT -->|"claim, policy, garage<br/>or count: no AI"| DB["Look it up in the database<br/>and calculate in code"]
+    RT -->|"a rule in<br/>the documents"| SV{Has the same person<br/>asked this before?}
+    SV -->|"yes: no search, no AI"| OLD[Reuse the saved answer]
+    SV -->|no| RET["Search the labelled clauses"]
+    RET --> GQ["<b>Groq</b> writes the answer<br/>(3 free models, one at a time)"]
+    GQ -->|"all at their free limit,<br/>failed or slow"| OR["<b>OpenRouter</b> writes it<br/>(free backup models)"]
+    DB --> M[Final check: hide phone numbers,<br/>emails and ID numbers]
+    OLD --> M
+    GQ -->|good reply| M
+    OR --> M
+    M --> Z([Answer with its sources])
 ```
+
+The [architecture document](docs/04_Architecture.md) shows how the documents are read and labelled, and exactly when each AI model is asked.
 
 The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/ingest.py`) splits documents into clause-level chunks with metadata: file, clause locator, document type, wording version, status (in force, superseded, withdrawn, proposed, draft or archived, unreadable), insurer, access level, and the first day a rule counts. A withdrawn circular (LS/CL/2026/33) is labelled when the files are read, so it counts only for dates when it still applied. A rupee limit that the manual puts on an add-on, but the add-on wording does not state, is labelled as having no effect (Manual 2.1) and never reaches the model. When a circular replaces a limit, every clause that still prints the old amount is marked, and a reply that uses it is passed over while another model can answer. Database tools and rule parsers are in `app/tools.py`.
 

@@ -20,40 +20,70 @@ Designed 19 December 2026, brought in line with the code on 22 December 2026. Se
 
 ## 2. Architecture at a glance
 
+Three small pictures, in the order things happen.
+
+### 2a. When the app starts: reading the documents
+
+```mermaid
+flowchart LR
+    F[LaneSure's documents] --> L["Read each file in its own way:<br/>PDF, Word, Excel, scan, audio"]
+    L --> C["Split into clauses<br/>(one rule per piece)"]
+    C --> LB["Label each clause:<br/>in force, withdrawn, replaced"]
+    LB --> I[("Searchable index")]
+```
+
+### 2b. When someone asks a question
+
 ```mermaid
 flowchart TB
-    subgraph Offline["Ingestion (runs at startup; slow steps cached by file hash)"]
-        F[data/documents] --> L{Loader per file type}
-        L -->|text PDF, MD| T1[pypdf / text]
-        L -->|DOCX| T2[Word XML, tracked changes removed]
-        L -->|XLSX| T3[openpyxl + formula evaluation]
-        L -->|CSV| T4[encoding detection]
-        L -->|protected PDF| T5[decrypt, tag manager-only]
-        L -->|scan, photo, screenshot| T6[read once by a vision model, cached]
-        L -->|WAV| T7[Whisper transcript, cached]
-        L -->|damaged / illegible| T8[mark unreadable]
-        T1 & T2 & T3 & T4 & T5 & T6 & T7 & T8 --> C[Clause-level chunker + metadata]
-        C --> LB[Label: withdrawn circulars,<br/>replaced and overridden limits]
-        LB --> I[(BM25 index + metadata store)]
-    end
-
-    U([Customer / Executive / Manager]) --> A["POST /ask"]
-    A --> G[Guard: role, ownership, refusal rules]
-    G -->|refuse| R[Refusal reply]
-    G --> RT{Router}
-    RT -->|claim, policy, counts| DB[(SQLite read-only<br/>fixed SELECT templates)]
-    RT -->|rule question| SV{Asked before by<br/>the same user and role?}
-    SV -->|yes| M
-    SV -->|no| RET[Retriever: metadata filter -> BM25<br/>-> weight by authority -> follow cross-refs]
-    RET --> I
-    DB --> CALC[Deterministic tools:<br/>counts, payable calculator, approver, garage-on-date,<br/>deadline, data warnings for staff]
-    CALC --> M[Masking + output check]
-    RET --> W[Answer writer: free AI models<br/>Groq first, then OpenRouter]
-    W --> K{Agrees with<br/>the labels?}
-    K -->|no, next model| W
-    K -->|yes| M
-    M --> A
+    A([Customer, executive or manager<br/>asks a question]) --> G{Is this person<br/>allowed to ask this?}
+    G -->|no| R[Politely decline]
+    G -->|yes| RT{What kind of<br/>question is it?}
+    RT -->|"about a claim, policy, garage<br/>or count: no AI"| DB["Look it up in the database<br/>and calculate in code"]
+    RT -->|"about a rule<br/>in the documents"| SV{Has the same person<br/>asked this before?}
+    SV -->|"yes: no search, no AI"| OLD[Reuse the saved answer]
+    SV -->|no| RET["Search the index<br/>for the clauses that fit"]
+    RET --> W["One free AI model writes the answer<br/>from those clauses (picture 2c)"]
+    DB --> M[Final check: hide phone numbers,<br/>emails and ID numbers]
+    OLD --> M
+    W --> M
+    M --> Z([Answer with its sources])
 ```
+
+"The same person" means the same user ID and role, asking the same question. A saved answer is never shown to anyone else.
+
+### 2c. Which AI model writes the answer
+
+The models do not work together or compare answers. The app asks one model, and moves down only when that one cannot answer.
+
+```mermaid
+flowchart TB
+    Q([Question + the clauses found]) --> GROQ
+    subgraph GROQ["Groq first: free and fast"]
+        G1["1. gpt-oss-120b"] -->|cannot answer| G2["2. qwen3.8-27b"]
+        G2 -->|cannot answer| G3["3. gpt-oss-20b"]
+        G3 -->|cannot answer| WT{"Is a Groq model free<br/>again within 6 seconds?"}
+        WT -->|yes| GW["Wait, then ask it again"]
+    end
+    WT -->|no| OR["4. OpenRouter: free backup models,<br/>usually slower"]
+    GW -->|cannot answer| OR
+    GROQ ==>|"good reply<br/>from any of them"| OK([Final check, then the answer])
+    OR ==>|good reply| OK
+```
+
+**"Cannot answer" means one of these:**
+
+| What happened | What the app does |
+|---|---|
+| Groq says the model's free limit is reached | Asks the next model at once. The first one rests for as long as Groq says |
+| The model fails, or its reply breaks a rule the labels already settle | Asks the next model at once |
+| The model is silent for 8 seconds | Asks the next model as well, and uses whichever good reply comes first |
+
+- If nobody gives a good reply within 45 seconds, the app uses a reply that failed only the label check, if there is one. Otherwise it shows the best matching clause as it stands.
+- The app learns about the limit when Groq refuses a request. It does not count the limit itself.
+- Each Groq model has its own free limit, so one can be used up while the next still answers.
+- gpt-oss-120b and gpt-oss-20b were made by OpenAI, but they run on Groq, free of charge. No paid OpenAI service is used.
+- Without a Groq key, the app starts at step 4.
 
 ## 3. Ingestion, one loader per file type
 
