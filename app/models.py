@@ -15,7 +15,7 @@ from openai import BadRequestError, OpenAI
 OPENROUTER = "https://openrouter.ai/api/v1"
 GROQ = "https://api.groq.com/openai/v1"
 FREE_MODELS = "nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3-ultra-550b-a55b:free,recursive/flint-v1.1:free"
-GROQ_MODELS = "openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b"
+GROQ_MODELS = "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
 DEADLINE = 45.0      # seconds for all tries of one question together
 START_NEXT = 8.0     # seconds to wait for a slow model before the next one starts as well
 REST = 60.0          # seconds a rate-limited model rests when the provider does not say how long
@@ -71,7 +71,7 @@ class Models:
         if "openrouter.ai" in base:
             extra = {"extra_body": {"reasoning": {"effort": "low"}}}
         elif "groq.com" in base and "gpt-oss" in model:
-            extra = {"reasoning_effort": "low"}
+            extra = {"reasoning_effort": "low", "seed": 1}      # the seed makes repeated answers more alike
         ask = self.client(base, key).chat.completions.create
         body = {"model": model, "messages": messages, "temperature": 0, "max_tokens": GROQ_MAX_TOKENS if "groq.com" in base else MAX_TOKENS}
         try:

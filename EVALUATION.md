@@ -37,9 +37,12 @@ The audio miss is expected: the recording is used by a deterministic handler (co
 
 ## Anything else you measured
 
-- Answer time: database and calculation answers about 10 ms; document answers 7 to 25 seconds (one model call).
+- Answer time: database and calculation answers about 10 ms; document answers 7 to 25 seconds (one model call, first version, 19 December).
 - Model calls: 37 of 53 scenario questions use no model; about 16 calls for a full run.
-- AI step: `python eval/test_ai.py` runs 10 checks with stand-in models, so it needs no key. It covers free models only, busy, broken and slow models, the time limit, saved answers, and "the wording beats the manual" in four phrasings.
-- Local run on 22 December 2026 with a Groq key (times only; the score is not confirmed): Groq answered 7 of the 16 AI questions in 0.5 to 1.1 s; after its tokens-a-minute limit was reached, the other 9 went to slower OpenRouter models and took 5.7 to 19.1 s. Two more Groq models and a short wait were added after this run and are not in these numbers.
+- AI step: `python eval/test_ai.py` runs 13 checks with stand-in models, so it needs no key. It covers free models only, busy, broken and slow models, the time limit, saved answers, and "the wording beats the manual" in four phrasings, limits that a circular replaced, and answers that contradict a checked rule.
+- Local run on 22 December 2026 with a Groq key (times only): Groq answered 7 of the 16 AI questions in 0.5 to 1.1 s; after its tokens-a-minute limit was reached, the other 9 went to slower OpenRouter models and took 5.7 to 19.1 s. With two more Groq models and a short wait for them, the 16 answers took 0.5 to 10.3 s (average 2.4 s), and the score was 105 of 110. The two misses:
+  - F2: the answer was right, but the short answer was "no cap" instead of "no". The code now turns such phrases into yes or no.
+  - F7: the model put wording clause F3 (₹50,000) above circular 2026/43 (₹60,000), although both were in front of it. The code now marks the replaced limit when the files are read, and passes over a reply that still uses it.
+  - Both fixes pass with stand-in models. A new full run with real models is still to be done.
 - Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run.
 - Index build: about 20 seconds on first start, then loaded from the cache.

@@ -3,6 +3,8 @@
 Every chunk is a dict:
   file, locator, text, doc_type, version, status, effective_from, insurer, access, region
 A withdrawn circular also carries effective_to and withdrawn_by. An add-on clause carries addon, the cover it belongs to.
+It also carries rupee_limit: whether that cover's wording states any rupee limit.
+A circular that replaces a limit carries replaces; the rules that still print the old limit carry replaced_by.
 A clause whose rupee limit is not in the governing add-on wording carries no_effect, the wording that prevails over it.
 Slow media (scans, photos, screenshots, audio) are read once and cached in app/cache/media/<sha256>.json,
 by tools/ocr_media.py (vision model) and tools/transcribe_audio.py (Whisper). A file with no cache is skipped,
@@ -225,6 +227,37 @@ def label_addons(chunks):
             name = head.group(1)
 
 
+REPLACES_RE = re.compile(r"With effect from (\d{1,2} \w+ \d{4}),([^.]*)\. This replaces the limit in (SOP|Motor Claims Manual) section (\d+(?:\.\d+)?)"
+                         r"(?: for (\w+) claims)?")
+
+
+def rule_words(text):
+    return {w for w in re.findall(r"[a-z]{5,}", text.lower())} - {"claim", "claims", "lanesure", "limit", "section", "every", "above", "within"}
+
+
+def label_replaced(chunks):
+    """Manual 2.2 and 2.3: a circular in force changes an earlier limit for the claims it names. When one says it replaces the
+    limit of a section, keep the old and new amounts, the start date and the claims it names, and mark every rule that still
+    prints the old amount on the same subject (the same limit is repeated in several documents)."""
+    amounts = lambda t: {int(a.replace(",", "")) for a in RUPEES_RE.findall(t)}
+    in_force = [c for c in chunks if c["status"] == "in_force" and c["insurer"] == "LaneSure"]
+    for by in in_force:
+        m = REPLACES_RE.search(by["text"]) if by["doc_type"] == "circular" else None
+        if not m:
+            continue
+        day, rule, book, section, scope = m.groups()
+        old = [c for c in in_force if c["doc_type"] == {"SOP": "sop"}.get(book, "manual") and c["locator"] == f"section {section}"]
+        before = set().union(*(amounts(c["text"]) for c in old)) - amounts(rule)
+        if not before or not amounts(rule):
+            continue
+        by["replaces"] = {"from": iso_date(day), "old": sorted(before), "new": sorted(amounts(rule)), "scope": scope,
+                          "where": f"{book} section {section}"}
+        for c in in_force:
+            if c is not by and c["doc_type"] in ("wording",) + LOWER and before & amounts(c["text"]) \
+                    and (c in old or len(rule_words(rule) & rule_words(c["text"])) >= 3):
+                c["replaced_by"] = {"file": by["file"], "from": iso_date(day), "scope": scope}
+
+
 def label_no_effect(chunks):
     """Manual 2.1: where the manual, SOP, FAQ, brochure or a bulletin differs from the governing wording, the wording
     prevails. So a rupee limit that one of them puts on an add-on cover counts only if the cover's own clauses, or a
@@ -239,6 +272,8 @@ def label_no_effect(chunks):
             cover["stated"] |= amounts(c["text"]).union(*(amounts(w["text"]) for w in in_force
                                                           if w["doc_type"] == "wording" and w["locator"] in refers))
     for c in in_force:
+        if c.get("addon"):
+            c["rupee_limit"] = bool(covers[c["addon"]]["stated"])
         if c["doc_type"] not in LOWER:
             continue
         for sentence in re.split(r"(?<=[.!?])\s+", c["text"]):
@@ -342,6 +377,7 @@ def load_chunks(data_dir):
     label_withdrawn(chunks)
     label_addons(chunks)
     label_no_effect(chunks)
+    label_replaced(chunks)
     return chunks, report
 
 

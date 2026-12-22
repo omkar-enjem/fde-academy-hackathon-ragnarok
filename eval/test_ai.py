@@ -24,6 +24,14 @@ SEEN = []
 GOOD = json.dumps({"answer": "No, the wording sets no limit.", "value": "no", "cite": [0]})
 
 
+def reply(name):
+    """What the stand-in model answers: "say-50000" gives the value 50000, anything else gives GOOD."""
+    if name == "broken":
+        return "hello"
+    value = name[4:] if name.startswith("say-") else None
+    return json.dumps({"answer": f"It is {value}.", "value": int(value) if value.isdigit() else value, "cite": [0]}) if value else GOOD
+
+
 class FakeModel(BaseHTTPRequestHandler):
     """The model name says how it behaves: ok, slow-N (N seconds), busy (429), broken (not JSON), limited (429 once, free again after 1 s), strict (rejects settings)."""
 
@@ -35,7 +43,7 @@ class FakeModel(BaseHTTPRequestHandler):
             time.sleep(float(name.split("-")[1]))
         code = 429 if name == "busy" or (name == "limited" and len([b for b in SEEN if b["model"] == name]) == 1) else 400 if name == "strict" and "reasoning_effort" in body else 200
         out = {"id": "x", "object": "chat.completion", "created": 0, "model": name,
-               "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "hello" if name == "broken" else GOOD}}],
+               "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": reply(name)}}],
                "usage": {"prompt_tokens": 1200, "completion_tokens": 40, "total_tokens": 1240, "cost": 0}}
         raw = json.dumps(out if code == 200 else {"error": {"message": name}}).encode()
         try:
@@ -185,6 +193,56 @@ def wording_beats_manual():
     return "the manual's 50,000 never reaches the model; staff are told why, in 4 different wordings"
 
 
+def no_limit_is_an_answer():
+    fact = "states no rupee limit"
+    q = "Is there a rupee cap on what the Engine Protect add-on pays for water damage to the engine?"
+    b = bot("ok")
+    for text, want in ((q, True), ("Does Engine Protect stop at Rs 50,000 per claim?", True),
+                       ("Is there a limit on what the Consumables add-on pays?", False),       # clause C4A caps it
+                       ("What is the most LaneSure reimburses for towing inside Mumbai city?", False),
+                       ("What is the compulsory deductible for a fully electric car?", False)):
+        b.ask(text, STAFF)
+        assert (fact in sent()) is want, (text, sent()[-400:])
+    assert bot("say-not_found", "ok").ask(q, STAFF)["value"] == "no"
+    assert bot("say-no cap").ask(q, STAFF)["value"] == "no", "the reply of the 105-point run"
+    assert bot("say-not_found", "ok").ask("What is the compulsory deductible for a fully electric car?", STAFF)["value"] == "not_found"
+    v = agent.Assistant.short_value
+    for val, answer, out in ((False, "No.", "no"), (True, "Yes.", "yes"), ("No cap", "No, there is no cap.", "no"), ("No.", "x", "no"),
+                             ("not_found", "No, the documents do not say.", "not_found"), ("No rule found", "No rule covers it.", "No rule found"),
+                             ("30%", "No, 30%.", "30%"), (3000, "Up to 3000.", 3000), (None, "No.", None)):
+        assert v(val, answer, q) == out, (val, answer, v(val, answer, q))
+    assert v("no claim bonus", "It is lost.", "What do I lose after a claim?") == "no claim bonus"
+    return "\"no limit\" is told apart from \"not in the documents\"; true/false and phrases become yes or no"
+
+
+def replaced_limit_is_not_used():
+    for q in ("Up to what garage estimate can a collision claim be assessed on photographs today, without a physical survey?",
+              "What is the photo assessment limit for collision claims now?",
+              "A collision estimate is Rs 55,000. What is the highest estimate that needs no physical survey?"):
+        r = bot("say-50000", "say-60000").ask(q, STAFF)
+        assert r["value"] == 60000 and any("2026-43" in s for s in r["sources"]), (q, r)
+        assert "with ₹60,000" in sent(), q
+    # still the right figure for a flood claim, and for a day before the circular started
+    assert bot("say-50000", "say-60000").ask("Up to what estimate can a flood claim be assessed on photographs?", STAFF)["value"] == 50000
+    r = bot("say-50000", "say-60000").ask("Up to what estimate could a collision claim be assessed on photographs on 1 November 2026?", STAFF)
+    assert r["value"] == 50000 and "Checked: Circular" not in sent(), r
+    assert bot("say-50000").ask("What is the photo assessment limit for collision claims now?", STAFF)["value"] == 50000, "used if no other comes"
+    return "a model that gives the old figure is passed over, in 3 phrasings; flood claims and earlier dates keep it"
+
+
+def replacing_covers_new_text():
+    base = {"status": "in_force", "insurer": "LaneSure"}
+    rows = [dict(base, doc_type="circular", file="c", locator="paragraph 1", text="1. With effect from 1 May 2026, a theft claim is paid without "
+                 "a police verification letter when the amount is up to ₹20,000. This replaces the limit in SOP section 9 for theft claims."),
+            dict(base, doc_type="sop", file="s", locator="section 9", text="9. A police verification letter is needed above ₹15,000."),
+            dict(base, doc_type="faq", file="f", locator="para 1", text="Theft: a police verification letter is needed for an amount above ₹15,000."),
+            dict(base, doc_type="manual", file="m", locator="section 7.3", text="7.3 Towing is paid up to ₹15,000.")]
+    A.ingest.label_replaced(rows)
+    assert rows[0]["replaces"]["old"] == [15000] and rows[0]["replaces"]["new"] == [20000], rows[0]
+    assert [bool(r.get("replaced_by")) for r in rows[1:]] == [True, True, False], rows
+    return "a made-up circular on theft claims is handled the same way"
+
+
 def rule_covers_new_text():
     """Made-up clauses: the label follows Manual 2.1, not one clause number."""
     base = {"status": "in_force", "insurer": "LaneSure"}
@@ -214,7 +272,8 @@ if __name__ == "__main__":
     URL = f"http://127.0.0.1:{server.server_port}/v1"
     failed = 0
     for test in (free_models_only, failures_move_on, slow_model_is_overtaken, waits_for_a_fast_model, time_limit_holds, strict_model_is_asked_again,
-                 saved_answers_stay_private, wording_beats_manual, rule_covers_new_text, towing_still_from_manual):
+                 saved_answers_stay_private, wording_beats_manual, no_limit_is_an_answer,
+                 replaced_limit_is_not_used, replacing_covers_new_text, rule_covers_new_text, towing_still_from_manual):
         try:
             print(f"PASS {test.__name__:28} {test()}")
         except AssertionError as e:

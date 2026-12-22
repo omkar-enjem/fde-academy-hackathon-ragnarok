@@ -31,7 +31,7 @@
 ## Decision 5: Free models only, with a time limit for the whole question
 - **Context:** the old list ended in a paid model, which breaks START_HERE rule 2. Its second model, Gemma 4 31B, refused every request in two public checks (November and December 2026). Three tries of 45 seconds could take 135 seconds, and `hackathon/API.md` allows 60.
 - **Options:** (a) one try after another, with shorter limits; (b) start the next free model when one fails or is slow, and use the first good reply.
-- **Chosen because:** (b) stops at 45 seconds whatever happens, and one busy model costs almost no waiting. `app/models.py` skips any OpenRouter model whose ID does not end in `:free`.
+- **Chosen because:** (b) stops at 45 seconds whatever happens, and one busy model costs almost no waiting. With a Groq key, three Groq models go first and take turns: Groq answered in 0.5 to 1.1 seconds in our run, against 5.7 to 19.1 for OpenRouter, but it allows only 8,000 tokens a minute for each model. `app/models.py` skips any OpenRouter model whose ID does not end in `:free`.
 - **Trade-off:** a slow question can use two or three of the 50 free requests a day.
 - **Revisit when:** `python tools/ai_report.py` shows that another free model is faster or fails less.
 
@@ -48,3 +48,10 @@
 - **Chosen because:** with (b), one person's answer can never reach another person or role.
 - **Trade-off:** two people who ask the same thing each use a request. Saved answers are lost on restart.
 - **Revisit when:** many customers ask the same general questions.
+
+## Decision 8: Check the model's reply against what the labels already settle
+- **Context:** the same question went to different free models and got different answers. Circular 2026/43 raised the photo limit to ₹60,000 for collision claims, but five other clauses still print ₹50,000, and one model followed those.
+- **Options:** (a) drop models until one is left; (b) answer that question with a fixed rule; (c) label the replaced limit when the files are read, tell the model, and pass over a reply that still uses the old amount.
+- **Chosen because:** (c) works the same for every model, and for any circular that says it "replaces the limit in" a section. Flood claims and earlier dates keep the old limit.
+- **Trade-off:** a circular that changes a limit in other words is not recognised; there the model must read the chain itself.
+- **Revisit when:** a new circular uses different wording. Then extend `label_replaced` in `app/ingest.py`.

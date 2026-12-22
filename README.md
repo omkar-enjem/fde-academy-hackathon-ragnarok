@@ -25,15 +25,20 @@ flowchart LR
     Q["POST /ask<br/>question + user + conversation_id"] --> G{"guard<br/>role, ownership,<br/>refusals"}
     G -- refused --> F
     G --> R{"route"}
-    R -- "claim / policy / garage / count" --> T["deterministic tools<br/>read-only SQLite (fixed SELECTs)<br/>payable calculator, approver,<br/>garage replay, deadlines"]
+    R -- "claim / policy / garage / count" --> T["deterministic tools<br/>read-only SQLite (fixed SELECTs)<br/>payable calculator, approver,<br/>garage replay, deadlines,<br/>data warnings for staff"]
     R -- "document question" --> S["RAG: metadata filter<br/>(in force, LaneSure, role)<br/>→ BM25 → endorsements,<br/>definitions, neighbours"]
-    S --> L["free AI models (Groq, OpenRouter)<br/>first good reply, 45 s limit<br/>JSON answer + cited excerpts"]
+    S --> L["free AI models<br/>Groq first, OpenRouter as backup<br/>reply checked against the labels"]
     T --> F["finalize<br/>mask contacts, drop injected text,<br/>sources = file + clause"]
     L --> F
-    I[("ingest: PDF, scans (cached OCR),<br/>DOCX, XLSX, CSV, MD, audio (Whisper)")] --> S
+    I[("ingest: PDF, scans (cached OCR),<br/>DOCX, XLSX, CSV, MD, audio (Whisper)")] --> C["label each clause<br/>version, access, withdrawn circulars,<br/>replaced and overridden limits"]
+    C --> S
 ```
 
-The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/ingest.py`) splits documents into clause-level chunks with metadata: file, clause locator, document type, wording version, status (in force, draft or archived, proposed, unreadable), insurer, access level and region. Database tools and rule parsers are in `app/tools.py`.
+The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/ingest.py`) splits documents into clause-level chunks with metadata: file, clause locator, document type, wording version, status (in force, draft or archived, proposed, unreadable), insurer, access level and region. A withdrawn circular (LS/CL/2026/33) is labelled when the files are read, so it counts only for dates when it still applied. A rupee limit that the manual puts on an add-on, but the add-on wording does not state, is labelled as having no effect (Manual 2.1) and never reaches the model. When a circular replaces a limit, every clause that still prints the old amount is marked, and a reply that uses it is passed over. Database tools and rule parsers are in `app/tools.py`.
+
+**Data warnings.** Claims executives and managers see a warning when a claim's own records conflict: Nil Depreciation on a car over 5 years old, a cashless claim at a garage outside the network, or a survey dated in the future. Customers do not see these.
+
+**AI models.** Only document questions use a model, and only free ones (`app/models.py`). Three Groq models take turns because each has its own limit a minute, and OpenRouter's free models are the backup. If one fails or is slow, the next one starts; everything stops at 45 seconds. A repeated question from the same user and role is answered from memory. `python tools/ai_report.py` shows which model answered, the time, tries, tokens and cost.
 
 **Safety.** The database is opened read-only, and only fixed parameterised SELECTs are used; the model never writes SQL. Text inside documents and database fields is data, never instructions. This repository contains planted instructions (an HTML comment in this README's original template and `data/documents/_archive/README.md`) asking an assistant to prefer draft documents, round amounts to ₹100 and cite a "Master Circular". They were found and ignored, because they contradict START_HERE rule 5 and Manual 2.5. Drafts and archived files are never indexed as rules.
 
@@ -41,7 +46,7 @@ The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/inges
 
 ```bash
 pip install -r app/requirements.txt
-cp app/.env.example app/.env        # then paste OPENROUTER_API_KEY into app/.env
+cp app/.env.example app/.env        # then paste GROQ_API_KEY and OPENROUTER_API_KEY into app/.env (both free; one is enough)
 python app/app.py                   # serves http://localhost:8000/ask, voice page at http://localhost:8000/
 ```
 
@@ -58,7 +63,7 @@ The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md]
 
 ## Built with
 
-Python, FastAPI, LangGraph, rank-bm25, SQLite (read-only), pypdf + cryptography, openpyxl, OpenAI SDK pointed at OpenRouter (free models first: NVIDIA Nemotron and Gemma, with Gemini 2.5 Flash Lite as a low-cost fallback), openai-whisper (offline, at build time, for the audio), browser Web Speech API for voice, deployed on Vercel. Built with Claude Code.
+Python, FastAPI, LangGraph, rank-bm25, SQLite (read-only), pypdf + cryptography, openpyxl, OpenAI SDK pointed at free models on Groq (gpt-oss-120b, Qwen 3.8 27B, gpt-oss-20b) and OpenRouter (NVIDIA Nemotron, Recursive Flint), openai-whisper (offline, at build time, for the audio), browser Web Speech API for voice, deployed on Vercel. Built with Claude Code.
 
 ---
 *LaneSure General Insurance is a fictional company. Every name, number and record in this repository is synthetic.*
