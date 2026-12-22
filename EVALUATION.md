@@ -43,6 +43,7 @@ The audio miss is expected: the recording is used by a deterministic handler (co
 - Local run on 22 December 2026 with a Groq key (times only): Groq answered 7 of the 16 AI questions in 0.5 to 1.1 s; after its tokens-a-minute limit was reached, the other 9 went to slower OpenRouter models and took 5.7 to 19.1 s. With two more Groq models and a short wait for them, the 16 answers took 0.5 to 10.3 s (average 2.4 s), and the score was 105 of 110. The two misses:
   - F2: the answer was right, but the short answer was "no cap" instead of "no". The code now turns such phrases into yes or no.
   - F7: the model put wording clause F3 (₹50,000) above circular 2026/43 (₹60,000), although both were in front of it. The code now marks the replaced limit when the files are read, and passes over a reply that still uses it.
-  - Both fixes pass with stand-in models. A new full run with real models is still to be done.
+  - Both fixes pass with stand-in models. A full run with real models on the version that has them is still to be done.
+- A second local run that evening scored 110 of 110, with AI answers in 0.5 to 10.7 s (average 2.2 s). Its token counts and model order match the version before the two fixes, so it shows how much the score can move between runs, not that the fixes work.
 - Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run.
 - Index build: about 20 seconds on first start, then loaded from the cache.
