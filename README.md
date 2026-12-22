@@ -27,22 +27,24 @@ It also refuses safely: a customer asking about someone else's claim, requests t
 ```mermaid
 flowchart TB
     A([Question + user + role]) --> G{Is this person<br/>allowed to ask this?}
-    G -->|no| R[Politely decline]
+    G -->|no| R["Politely decline<br/><b>5 of 53</b>"]
     G -->|yes| RT{What kind of<br/>question is it?}
-    RT -->|"claim, policy, garage<br/>or count: no AI"| DB["Look it up in the database<br/>and calculate in code"]
-    RT -->|"a rule in<br/>the documents"| SV{Has the same person<br/>asked this before?}
+    RT -->|"claim, policy<br/>or count: no AI"| DB["Database: SQLite, read-only,<br/>fixed SELECT queries,<br/>amounts calculated in code<br/><b>20 of 53</b>"]
+    RT -->|"garage status, scan,<br/>chat or call: no AI"| FI["Records in files,<br/>read by fixed code<br/><b>12 of 53</b>"]
+    RT -->|"a rule in the documents<br/><b>16 of 53</b>"| SV{Has the same person<br/>asked this before?}
     SV -->|"yes: no search, no AI"| OLD[Reuse the saved answer]
     SV -->|no| RET["Search the labelled clauses"]
     RET --> GQ["<b>Groq</b> writes the answer<br/>(3 free models, one at a time)"]
     GQ -->|"all at their free limit,<br/>failed or slow"| OR["<b>OpenRouter</b> writes it<br/>(free backup models)"]
     DB --> M[Final check: hide phone numbers,<br/>emails and ID numbers]
+    FI --> M
     OLD --> M
     GQ -->|good reply| M
     OR --> M
     M --> Z([Answer with its sources])
 ```
 
-The [architecture document](docs/04_Architecture.md) shows how the documents are read and labelled, and exactly when each AI model is asked.
+The numbers show where the 53 test questions went: 37 needed no AI and 16 did. They are a test result, not a list the app checks. The [architecture document](docs/04_Architecture.md) shows how the documents are read and labelled, and exactly when each AI model is asked.
 
 The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/ingest.py`) splits documents into clause-level chunks with metadata: file, clause locator, document type, wording version, status (in force, superseded, withdrawn, proposed, draft or archived, unreadable), insurer, access level, and the first day a rule counts. A withdrawn circular (LS/CL/2026/33) is labelled when the files are read, so it counts only for dates when it still applied. A rupee limit that the manual puts on an add-on, but the add-on wording does not state, is labelled as having no effect (Manual 2.1) and never reaches the model. When a circular replaces a limit, every clause that still prints the old amount is marked, and a reply that uses it is passed over while another model can answer. Database tools and rule parsers are in `app/tools.py`.
 

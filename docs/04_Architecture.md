@@ -37,18 +37,30 @@ flowchart LR
 ```mermaid
 flowchart TB
     A([Customer, executive or manager<br/>asks a question]) --> G{Is this person<br/>allowed to ask this?}
-    G -->|no| R[Politely decline]
+    G -->|no| R["Politely decline<br/><b>5 of 53</b>"]
     G -->|yes| RT{What kind of<br/>question is it?}
-    RT -->|"about a claim, policy, garage<br/>or count: no AI"| DB["Look it up in the database<br/>and calculate in code"]
-    RT -->|"about a rule<br/>in the documents"| SV{Has the same person<br/>asked this before?}
+    RT -->|"claim, policy<br/>or count: no AI"| DB["Database: SQLite, read-only,<br/>fixed SELECT queries,<br/>amounts calculated in code<br/><b>20 of 53</b>"]
+    RT -->|"garage status, scan,<br/>chat or call: no AI"| FI["Records in files,<br/>read by fixed code<br/><b>12 of 53</b>"]
+    RT -->|"a rule in the documents<br/><b>16 of 53</b>"| SV{Has the same person<br/>asked this before?}
     SV -->|"yes: no search, no AI"| OLD[Reuse the saved answer]
     SV -->|no| RET["Search the index<br/>for the clauses that fit"]
     RET --> W["One free AI model writes the answer<br/>from those clauses (picture 2c)"]
     DB --> M[Final check: hide phone numbers,<br/>emails and ID numbers]
+    FI --> M
     OLD --> M
     W --> M
     M --> Z([Answer with its sources])
 ```
+
+The numbers show where the 53 test questions went. They are a test result, not a list the app checks: the app decides by the kind of question, so new questions follow the same paths.
+
+| Path | Questions | Uses AI? |
+|---|---|---|
+| Declined | 5 | no |
+| Database, read-only, with fixed SELECT queries. 15 of the 20 also apply a rule from the documents, such as a depreciation rate or an approval limit | 20 | no |
+| Records in files, read by fixed code: garage lists and bulletins, field note, letter, chat, recorded call, fax, SIU summary | 12 | no |
+| A rule in the documents | 16 | yes, or a saved answer if repeated |
+| **Total** | **53** | **37 without AI, 16 with AI** |
 
 "The same person" means the same user ID and role, asking the same question. A saved answer is never shown to anyone else.
 
