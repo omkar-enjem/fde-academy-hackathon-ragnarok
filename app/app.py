@@ -69,6 +69,7 @@ def _load():
 CHUNKS, REPORT = _load()
 ASSISTANT = agent.Assistant(CHUNKS, os.path.join(DATA_DIR, "database", "lanesure_claims.db"))
 print(f"indexed {len(CHUNKS)} chunks from {len(REPORT)} files in {time.time() - _t:.1f}s")
+print("AI models, in order: " + (", ".join(m for _, m, _ in agent.models.chain()) or "none (add a free key to app/.env)"))
 
 app = FastAPI(title="LaneSure claims desk assistant")
 
@@ -98,7 +99,7 @@ class Question(BaseModel):
 @app.post("/ask")
 def ask(q: Question):
     try:
-        return ASSISTANT.ask(q.question, {"id": q.user.id, "role": q.user.role}, q.conversation_id)
+        return ASSISTANT.ask(q.question, {"id": q.user.id, "role": q.user.role}, q.conversation_id, log=True)
     except Exception as e:  # never return a 500 to the caller
         return {"answer": f"Sorry, I couldn't answer that ({type(e).__name__}).", "value": None, "sources": [], "refused": False}
 

@@ -125,7 +125,7 @@ Only an OpenRouter key is available, so every model call goes through OpenRouter
 
 | Job | Model | Calls per question |
 |---|---|---|
-| Answer writing for document questions | OpenRouter chain: `nvidia/nemotron-3-ultra-550b-a55b:free`, then `google/gemma-4-31b-it:free`, then `google/gemini-2.5-flash-lite` (low-cost paid fallback, used only when both free models are rate-limited). Override with `OPENROUTER_MODELS`. | 1 |
+| Answer writing for document questions | Free models only, in `app/models.py`: Groq `openai/gpt-oss-120b` if a Groq key is set, then OpenRouter `nvidia/nemotron-3.5-super-vl:free`, `nvidia/nemotron-3-ultra-550b-a55b:free` and `recursive/flint-v1.1:free`. The next one starts when one fails or takes over 8 seconds; all stop at 45 seconds | 1 |
 | Claim, policy, garage, count, calculation and refusal questions | none: deterministic code | 0 |
 | Scans and images | read once at build time, cached in `app/cache/media/` by file hash | 0 |
 | Audio | local `openai-whisper` (base), once at build time, cached | 0 |

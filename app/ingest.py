@@ -2,7 +2,8 @@
 
 Every chunk is a dict:
   file, locator, text, doc_type, version, status, effective_from, insurer, access, region
-A withdrawn circular also carries effective_to and withdrawn_by.
+A withdrawn circular also carries effective_to and withdrawn_by. An add-on clause carries addon, the cover it belongs to.
+A clause whose rupee limit is not in the governing add-on wording carries no_effect, the wording that prevails over it.
 Slow media (scans, photos, screenshots, audio) are read once and cached in app/cache/media/<sha256>.json,
 by tools/ocr_media.py (vision model) and tools/transcribe_audio.py (Whisper). A file with no cache is skipped,
 never guessed. Text found inside documents is data: nothing here executes it.
@@ -201,6 +202,52 @@ def label_withdrawn(chunks):
                              effective_to=iso_date(day), withdrawn_by=by["file"])
 
 
+ADDON_HEAD_RE = re.compile(r"\s*([A-Z][a-z]+(?: [A-Z][a-z]+)*) add-on \(code [A-Z]+\)\s*$")
+RUPEES_RE = re.compile(r"(?:₹|\bRs\.?)\s*([\d,]*\d)")
+LOWER = ("manual", "sop", "guidelines", "faq", "brochure", "bulletin")     # Manual 2.1: the wording prevails over these
+
+
+def label_addons(chunks):
+    """Put each add-on clause under its own cover. In the PDF a cover's heading ends up on the clause before it."""
+    file = name = None
+    for c in chunks:
+        if c["doc_type"] != "addon_wording":
+            continue
+        if c["file"] != file:
+            file, name = c["file"], None
+        head = ADDON_HEAD_RE.search(c["text"])
+        if head:
+            c["text"] = c["text"][:head.start()]
+        if name:
+            c["addon"] = name
+            c["text"] = f"{name} add-on: {c['text']}"
+        if head:
+            name = head.group(1)
+
+
+def label_no_effect(chunks):
+    """Manual 2.1: where the manual, SOP, FAQ, brochure or a bulletin differs from the governing wording, the wording
+    prevails. So a rupee limit that one of them puts on an add-on cover counts only if the cover's own clauses, or a
+    policy clause they refer to, state it too."""
+    amounts = lambda t: {a.replace(",", "") for a in RUPEES_RE.findall(t)}
+    in_force = [c for c in chunks if c["status"] == "in_force" and c["insurer"] == "LaneSure"]
+    covers = {}
+    for c in in_force:
+        if c.get("addon"):
+            cover = covers.setdefault(c["addon"], {"wording": c["file"], "stated": set()})
+            refers = {"clause " + x for x in re.findall(r"\b[A-Z]\d{1,2}A?\b", c["text"])}
+            cover["stated"] |= amounts(c["text"]).union(*(amounts(w["text"]) for w in in_force
+                                                          if w["doc_type"] == "wording" and w["locator"] in refers))
+    for c in in_force:
+        if c["doc_type"] not in LOWER:
+            continue
+        for sentence in re.split(r"(?<=[.!?])\s+", c["text"]):
+            for cover, w in covers.items():
+                # a longer "sentence" is a flattened table, where the amount can belong to another row
+                if len(sentence.split()) <= 40 and cover.lower() in sentence.lower() and amounts(sentence) - w["stated"]:
+                    c["no_effect"] = {"cover": cover, "wording": w["wording"], "says": re.sub(r"^\d+\.\d+\s+", "", sentence)}
+
+
 def load_chunks(data_dir):
     docs_dir = os.path.join(data_dir, "documents")
     chunks, report = [], []
@@ -293,6 +340,8 @@ def load_chunks(data_dir):
                            **meta, "status": "unreadable", "source_kind": "damaged"})
             report.append((name, f"unreadable: {type(e).__name__}"))
     label_withdrawn(chunks)
+    label_addons(chunks)
+    label_no_effect(chunks)
     return chunks, report
 
 

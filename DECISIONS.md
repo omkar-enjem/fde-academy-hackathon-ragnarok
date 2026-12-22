@@ -27,3 +27,24 @@
 - **Chosen because:** START_HERE rule 5 and Manual 2.5 say drafts and archives are not rules. Sentences addressed to an AI are stripped from data before it reaches the model, and the answer notes that this was done.
 - **Trade-off:** a genuine sentence that mentions an "AI assistant" would be dropped from a remark.
 - **Revisit when:** never for authority; tune the pattern if it drops genuine text.
+
+## Decision 5: Free models only, with a time limit for the whole question
+- **Context:** the old list ended in a paid model, which breaks START_HERE rule 2. Its second model, Gemma 4 31B, refused every request in two public checks (November and December 2026). Three tries of 45 seconds could take 135 seconds, and `hackathon/API.md` allows 60.
+- **Options:** (a) one try after another, with shorter limits; (b) start the next free model when one fails or is slow, and use the first good reply.
+- **Chosen because:** (b) stops at 45 seconds whatever happens, and one busy model costs almost no waiting. `app/models.py` skips any OpenRouter model whose ID does not end in `:free`.
+- **Trade-off:** a slow question can use two or three of the 50 free requests a day.
+- **Revisit when:** `python tools/ai_report.py` shows that another free model is faster or fails less.
+
+## Decision 6: A manual limit that the add-on wording does not state is labelled when the files are read
+- **Context:** Manual 6.4 caps Engine Protect at ₹50,000. The add-on wording has no cap, and it prevails (Manual 2.1). The prompt said so, but the model still sometimes gave the ₹50,000.
+- **Options:** (a) a fixed answer for that question; (b) compare every rupee limit that a lower document puts on an add-on with the add-on's own clauses, and label the ones the wording does not state.
+- **Chosen because:** (b) works for any add-on and any phrasing. A labelled limit never reaches the model, as with a withdrawn circular. Staff see a note that says which limit was set aside and why.
+- **Trade-off:** it compares rupee amounts only. Other differences, such as a condition in words, are still left to the model.
+- **Revisit when:** a lower document contradicts a wording in days or percentages.
+
+## Decision 7: Save an answer for the same person only
+- **Context:** `hackathon/TOOLS.md` advises saving answers to repeated questions, because free requests are few.
+- **Options:** (a) share saved answers between everyone; (b) save them per user ID and role.
+- **Chosen because:** with (b), one person's answer can never reach another person or role.
+- **Trade-off:** two people who ask the same thing each use a request. Saved answers are lost on restart.
+- **Revisit when:** many customers ask the same general questions.

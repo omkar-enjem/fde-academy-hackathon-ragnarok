@@ -39,4 +39,6 @@ The audio miss is expected: the recording is used by a deterministic handler (co
 
 - Answer time: database and calculation answers about 10 ms; document answers 7 to 25 seconds (one model call).
 - Model calls: 37 of 53 scenario questions use no model; about 16 calls for a full run.
+- AI step: `python eval/test_ai.py` runs 9 checks with stand-in models, so it needs no key. It covers free models only, busy, broken and slow models, the time limit, saved answers, and "the wording beats the manual" in four phrasings.
+- Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run. The scores and times above were measured before this change.
 - Index build: about 20 seconds on first start, then loaded from the cache.

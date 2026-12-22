@@ -27,7 +27,7 @@ flowchart LR
     G --> R{"route"}
     R -- "claim / policy / garage / count" --> T["deterministic tools<br/>read-only SQLite (fixed SELECTs)<br/>payable calculator, approver,<br/>garage replay, deadlines"]
     R -- "document question" --> S["RAG: metadata filter<br/>(in force, LaneSure, role)<br/>→ BM25 → endorsements,<br/>definitions, neighbours"]
-    S --> L["one LLM call via OpenRouter<br/>JSON answer + cited excerpts"]
+    S --> L["free AI models (Groq, OpenRouter)<br/>first good reply, 45 s limit<br/>JSON answer + cited excerpts"]
     T --> F["finalize<br/>mask contacts, drop injected text,<br/>sources = file + clause"]
     L --> F
     I[("ingest: PDF, scans (cached OCR),<br/>DOCX, XLSX, CSV, MD, audio (Whisper)")] --> S

@@ -1,0 +1,203 @@
+"""AI step test, with stand-in models: no key and no internet needed. Run: python eval/test_ai.py"""
+import json
+import os
+import sys
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "app"))
+os.chdir(ROOT)
+for k in ("LLM_CHAIN", "OPENROUTER_MODELS", "GROQ_API_KEY", "OPENROUTER_API_KEY"):
+    os.environ[k] = ""          # app/.env must not add real models to this test
+import app as A  # noqa: E402
+import agent  # noqa: E402
+import models  # noqa: E402
+
+for k in ("LLM_CHAIN", "OPENROUTER_MODELS", "GROQ_API_KEY", "OPENROUTER_API_KEY"):
+    os.environ.pop(k)
+agent.LOG = os.path.join(tempfile.mkdtemp(), "answers.jsonl")
+STAFF = {"id": "ST-003", "role": "claims_executive"}
+SEEN = []
+GOOD = json.dumps({"answer": "No, the wording sets no limit.", "value": "no", "cite": [0]})
+
+
+class FakeModel(BaseHTTPRequestHandler):
+    """The model name says how it behaves: ok, slow-N (N seconds), busy (429), broken (not JSON), strict (rejects settings)."""
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        name = body["model"]
+        SEEN.append(body)
+        if name.startswith("slow"):
+            time.sleep(float(name.split("-")[1]))
+        code = 429 if name == "busy" else 400 if name == "strict" and "reasoning_effort" in body else 200
+        out = {"id": "x", "object": "chat.completion", "created": 0, "model": name,
+               "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "hello" if name == "broken" else GOOD}}],
+               "usage": {"prompt_tokens": 1200, "completion_tokens": 40, "total_tokens": 1240, "cost": 0}}
+        raw = json.dumps(out if code == 200 else {"error": {"message": name}}).encode()
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+        except OSError:
+            pass
+
+    def log_message(self, *a):
+        pass
+
+
+def bot(*names):
+    os.environ["LLM_CHAIN"] = ",".join(f"{URL}|{n}|NONE" for n in names)
+    SEEN.clear()
+    return agent.Assistant(A.CHUNKS, os.path.join(A.DATA_DIR, "database", "lanesure_claims.db"))
+
+
+def last():
+    return json.loads(open(agent.LOG, encoding="utf-8").read().splitlines()[-1])
+
+
+def sent():
+    return SEEN[-1]["messages"][1]["content"]
+
+
+def free_models_only():
+    os.environ.pop("LLM_CHAIN", None)
+    os.environ.update(OPENROUTER_API_KEY="k", OPENROUTER_MODELS="a/b:free,google/gemini-2.5-flash-lite")
+    assert [m for _, m, _ in models.chain()] == ["a/b:free"]
+    del os.environ["OPENROUTER_MODELS"]
+    assert len(models.chain()) == 3 and all(m.endswith(":free") for _, m, _ in models.chain())
+    os.environ["GROQ_API_KEY"] = "k"
+    assert models.chain()[0][0] == models.GROQ and len(models.chain()) == 4
+    del os.environ["GROQ_API_KEY"], os.environ["OPENROUTER_API_KEY"]
+    assert models.chain() == []
+    return "a paid model is skipped even if someone lists it"
+
+
+def failures_move_on():
+    b = bot("busy", "broken", "ok")
+    r = b.ask("Is there a cap on Engine Protect?", STAFF, log=True)
+    row = last()
+    assert r["value"] == "no" and row["model"] == "ok" and len(row["tries"]) == 3 and row["ms"] < 3000, row
+    assert row["tries"][2]["tokens_in"] == 1200 and row["tries"][2]["cost"] == 0, row
+    b.ask("Is there a limit on Engine Protect?", STAFF, log=True)
+    assert last()["tries"][0]["model"] == "broken", "a rate-limited model goes last"
+    return "busy and broken models cost no waiting; the busy one then goes last"
+
+
+def slow_model_is_overtaken():
+    models.START_NEXT = 0.3
+    r = bot("slow-3", "ok").ask("Is there a cap on Engine Protect?", STAFF, log=True)
+    row = last()
+    assert r["value"] == "no" and row["model"] == "ok" and row["ms"] < 2000, row
+    assert row["tries"][0]["result"] == "still running", row
+    return f"answered in {row['ms'] / 1000:.1f} s although the first model takes 3 s"
+
+
+def time_limit_holds():
+    models.START_NEXT, models.DEADLINE = 0.2, 1.0
+    t = time.time()
+    r = bot("slow-4", "slow-5", "slow-6").ask("Is there a cap on Engine Protect?", STAFF, log=True)
+    took = time.time() - t
+    models.START_NEXT, models.DEADLINE = 8.0, 45.0
+    assert took < 2 and "model unavailable" in r["answer"] and last()["answered_by"] == "no AI reply", (took, r)
+    assert models.DEADLINE + 5 < 60
+    return f"three stuck models, limit set to 1 s for the test, stopped after {took:.1f} s"
+
+
+def strict_model_is_asked_again():
+    m = models.Models()
+    seen = []
+
+    class Client:
+        class chat:
+            class completions:
+                @staticmethod
+                def create(**kw):
+                    seen.append(kw)
+                    if "reasoning_effort" in kw:
+                        import httpx
+                        raise models.BadRequestError("no", response=httpx.Response(400, request=httpx.Request("POST", "http://x")), body=None)
+                    return "reply"
+    m.client = lambda base, key: Client
+    assert m.call(models.GROQ, "openai/gpt-oss-120b", "k", []) == "reply" and len(seen) == 2
+    return "a model that rejects the short-reasoning setting is asked without it"
+
+
+def saved_answers_stay_private():
+    b = bot("ok")
+    q = "Is there a cap on Engine Protect?"
+    first = b.ask(q, STAFF, log=True)
+    again = b.ask("  is there a cap on ENGINE PROTECT", STAFF, log=True)
+    assert again == first and len(SEEN) == 1 and last()["answered_by"] == "saved answer" and last()["ms"] < 100
+    again["sources"].append("changed by the caller")
+    assert b.ask(q, STAFF, log=True) == first
+    n = len(SEEN)
+    for user in ({"id": "ST-004", "role": "claims_executive"}, {"id": "ST-003", "role": "claims_manager"}, {"id": "CU-10020", "role": "customer"}):
+        b.ask(q, user, log=True)
+        n += 1
+        assert len(SEEN) == n, user
+    b = bot("broken")
+    b.ask(q, STAFF, log=True); b.ask(q, STAFF, log=True)
+    assert len(SEEN) == 2, "a failed answer is not saved"
+    return "same user and role only; failures are not saved"
+
+
+def wording_beats_manual():
+    b = bot("ok")
+    labelled = [c for c in A.CHUNKS if c.get("no_effect")]
+    assert [c["locator"] for c in labelled] == ["section 6.4"], labelled
+    for q in ("Is there a rupee cap on what the Engine Protect add-on pays for water damage to the engine?",
+              "What is the maximum LaneSure pays under Engine Protect if water gets into the engine?",
+              "My engine is flooded and I have Engine Protect. Is the payment limited to an amount?",
+              "Does Engine Protect stop at Rs 50,000 per claim?"):
+        r = b.ask(q, STAFF, log=True)
+        x = sent()
+        assert "clause P1" in x and "clause P2" in x, q
+        assert "Engine Protect pays for water entering the engine up to" not in x, q
+        assert "section 6.4" in r["answer"] and "the wording prevails" in r["answer"], (q, r)
+        assert not any("6.4" in src for src in r["sources"])
+        assert "section 6.4" not in b.ask(q, {"id": "CU-10020", "role": "customer"})["answer"], q
+    return "the manual's 50,000 never reaches the model; staff are told why, in 4 different wordings"
+
+
+def rule_covers_new_text():
+    """Made-up clauses: the label follows Manual 2.1, not one clause number."""
+    base = {"status": "in_force", "insurer": "LaneSure"}
+    rows = [dict(base, doc_type="addon_wording", file="w.pdf", text="General terms. Key Loss add-on (code KL)"),
+            dict(base, doc_type="addon_wording", file="w.pdf", text="Q1 LaneSure pays for lost keys. Tyre Guard add-on (code TG)"),
+            dict(base, doc_type="addon_wording", file="w.pdf", text="T1 LaneSure pays for tyres up to ₹9,000."),
+            dict(base, doc_type="sop", file="s", text="Key Loss is paid up to Rs 5,000."),
+            dict(base, doc_type="faq", file="f", text="Tyre Guard pays up to ₹9,000."),
+            dict(base, doc_type="manual", file="m", text="7.3 LaneSure reimburses towing up to ₹3,000 per claim.")]
+    A.ingest.label_addons(rows); A.ingest.label_no_effect(rows)
+    assert [r.get("addon") for r in rows[:3]] == [None, "Key Loss", "Tyre Guard"], rows
+    assert [bool(r.get("no_effect")) for r in rows[3:]] == [True, False, False], rows
+    return "a limit missing from the wording is set aside; one the wording states, and towing, still count"
+
+
+def towing_still_from_manual():
+    b = bot("ok")
+    b.ask("What is the most LaneSure reimburses for towing a car to a garage after an accident inside Mumbai city?", STAFF, log=True)
+    assert "7.3 LaneSure reimburses towing up to ₹3,000" in sent()
+    return "a manual rule on something the wording does not cover still reaches the model"
+
+
+if __name__ == "__main__":
+    server = ThreadingHTTPServer(("127.0.0.1", 0), FakeModel)
+    server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    URL = f"http://127.0.0.1:{server.server_port}/v1"
+    failed = 0
+    for test in (free_models_only, failures_move_on, slow_model_is_overtaken, time_limit_holds, strict_model_is_asked_again,
+                 saved_answers_stay_private, wording_beats_manual, rule_covers_new_text, towing_still_from_manual):
+        try:
+            print(f"PASS {test.__name__:28} {test()}")
+        except AssertionError as e:
+            failed += 1
+            print(f"FAIL {test.__name__:28} {str(e)[:400]}")
+    sys.exit(1 if failed else 0)
