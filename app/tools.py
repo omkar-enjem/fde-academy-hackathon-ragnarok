@@ -86,12 +86,19 @@ class DB:
     def cities(self):
         return [r["loss_city"] for r in self.q("SELECT DISTINCT loss_city FROM claims")]
 
-    def count(self, status=None, city=None):
-        sql, args = "SELECT COUNT(*) AS n FROM claims WHERE 1=1", []
-        if status:
-            sql += " AND status=?"; args.append(status)
+    DATE_COLUMNS = {"settled": "y.paid_on", "reported": "c.intimation_date", "loss": "c.loss_date", "updated": "c.last_updated"}
+
+    def count(self, statuses=(), city=None, customer_id=None, date_of=None, start=None, end=None):
+        sql, args = ("SELECT COUNT(DISTINCT c.claim_no) AS n FROM claims c JOIN policies p USING(policy_no)"
+                     " LEFT JOIN payments y ON y.claim_no = c.claim_no WHERE 1=1"), []
+        if statuses:
+            sql += f" AND c.status IN ({','.join('?' * len(statuses))})"; args += statuses
         if city:
-            sql += " AND loss_city=?"; args.append(city)
+            sql += " AND c.loss_city=?"; args.append(city)
+        if customer_id:
+            sql += " AND p.customer_id=?"; args.append(customer_id)
+        if date_of:
+            sql += f" AND {self.DATE_COLUMNS[date_of]} BETWEEN ? AND ?"; args += [start.isoformat(), end.isoformat()]
         return self.q(sql, tuple(args))[0]["n"]
 
     def policy_year_claims(self, policy_no):

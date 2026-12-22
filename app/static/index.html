@@ -214,7 +214,7 @@ async function ask() {
       body: JSON.stringify({ question, user: { id: $("uid").value.trim(), role }, conversation_id: conv }) })).json();
     const nf = String(r.value).toLowerCase() === "not_found";
     const [cls, label] = r.refused ? ["r", "⦸ Declined"] : nf ? ["y", "? Not in the documents"] : ["g", "✓ Answered"];
-    const val = (r.value !== null && r.value !== undefined && r.value !== "" && !nf && !r.refused) ? `<div class="value">${fmtValue(r.value)}</div>` : "";
+    const val = (r.value !== null && r.value !== undefined && r.value !== "" && !nf && !r.refused) ? `<div class="value">${/^\d+ (claims?|of your own claims)\b/.test(r.answer) ? r.value : fmtValue(r.value)}</div>` : "";
     $("result").innerHTML = `
       <div class="res-top"><span class="badge ${cls}">${label}</span><span class="muted">${esc(role.replace("_", " "))} · ${esc($("uid").value)}</span></div>
       ${val}

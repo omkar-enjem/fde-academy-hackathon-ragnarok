@@ -17,6 +17,7 @@ from typing import Any, Optional, TypedDict
 from langgraph.graph import END, StateGraph
 from rank_bm25 import BM25Okapi
 
+import counts
 import tools as T
 
 CLAIM_RE = re.compile(r"CL-26-\d{6,7}")
@@ -168,14 +169,14 @@ class Assistant:
             elif re.search(r"pay|payable|owe|amount|how much|admissible|settle", q): intent = "payable"
             elif re.search(r"status|where is|update on", q): intent = "status"
             else: intent = "status"
+        elif counts.is_count(q):
+            intent = "count"
         elif POLICY_RE.search(s["question"]) and re.search(r"report|intimat|how (many|soon|long)", q):
             intent = "policy_deadline"
         elif GARAGE_RE.search(s["question"]) and re.search(r"labour|rate|painting|denting", q):
             intent = "labour_rate"
         elif GARAGE_RE.search(s["question"]) and re.search(r"cashless|network", q):
             intent = "garage"
-        elif re.search(r"how many claims", q):
-            intent = "count"
         elif s["user"]["role"] == "customer" and re.search(r"\bmy claim\b", q) and re.search(r"status|where|update", q):
             intent = "which_claim"
         return {"intent": intent}
@@ -433,16 +434,41 @@ class Assistant:
                         [f"{rows[0]['file']}, {rows[0]['locator']}", "database: garages", "16_Motor_Claims_Manual_2026.pdf, section 12.2"])
 
     def t_count(self, s):
-        q = s["question"].lower()
-        status = None
-        for st, pat in [("referred", r"waiting for a claims manager|referred"), ("settled", r"settled|paid"), ("rejected", r"rejected"),
-                        ("approved", r"approved"), ("assessed", r"assessed"), ("surveyed", r"surveyed"), ("intimated", r"intimated|reported")]:
-            if re.search(pat, q):
-                status = st; break
-        city = next((c for c in self.cities if c.lower() in q), None)
-        n = self.db.count(status, city)
-        return self.out(f"{n} claims" + (f" from {city}" if city else "") + (f" have status '{status}'" if status else "") + ".",
-                        n, ["database: claims"])
+        """Counts by status, city and date. A customer is counted on their own policies only."""
+        own = s["user"]["role"] not in ("claims_executive", "claims_manager")
+        p = counts.parse(s["question"], self.cities, own)
+        if p["unknown"]:
+            return self.out("I can count claims by status, city and date, but I can't apply this part of the question: "
+                            f"\"{', '.join(p['unknown'])}\". I won't give a number that leaves it out.", None, [])
+        st, start, end = p["statuses"], p["start"], p["end"]
+        src = "database: claims" + (", policies" if own else "")
+        if start and start > T.TODAY:
+            return self.out(f"There is no data for that date. LaneSure's records run up to {T.fmt_date(T.TODAY)}.", "not_found", [src])
+        note, date_of = "", None
+        if start:
+            if end > T.TODAY:
+                end = T.TODAY; note = f" The records run up to {T.fmt_date(end)}."
+            if p["event"]:
+                date_of = p["event"]
+            elif st == ["settled"]:
+                date_of = "settled"; src += ", payments"; note = " The date used is the payment date." + note
+            else:
+                date_of = "updated"
+                note = " The database doesn't record when a claim reached this status, so the date used is the claim's last update." + note
+        n = self.db.count(st, p["city"], s["user"]["id"] if own else None, date_of, start, end)
+        one = n == 1
+        has = " or ".join(f"'{x}'" for x in st)
+        period = counts.when(start, end) if start else ""
+        ans = f"{n} " + ("of your own claims" if own else "claim" if one else "claims") + (f" from {p['city']}" if p["city"] else "")
+        if date_of == "settled":
+            ans += f" {'was' if one else 'were'} settled {period}"
+        elif date_of == "updated":
+            ans += f" {'has' if one else 'have'} status {has} and {'was' if one else 'were'} last updated {period}"
+        else:
+            ans += {"reported": f" reported {period}", "loss": f" with a loss {period}"}.get(date_of, "")
+            ans += f" {'has' if one else 'have'} status {has}" if st else ""
+        ans += "." + note
+        return self.out(ans + (" I can only count claims on your own policies." if own else ""), n, [src])
 
     # ------------------------------------------------------------------ RAG
     @staticmethod
