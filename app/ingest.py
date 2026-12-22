@@ -3,7 +3,7 @@
 Every chunk is a dict:
   file, locator, text, doc_type, version, status, effective_from, insurer, access, region
 A withdrawn circular also carries effective_to and withdrawn_by. An add-on clause carries addon, the cover it belongs to.
-It also carries rupee_limit: whether that cover's wording states any rupee limit.
+It also carries excludes, the items it says the cover leaves out, and rupee_limit: whether that cover's wording states any rupee limit.
 A circular that replaces a limit carries replaces; the rules that still print the old limit carry replaced_by.
 A clause whose rupee limit is not in the governing add-on wording carries no_effect, the wording that prevails over it.
 Slow media (scans, photos, screenshots, audio) are read once and cached in app/cache/media/<sha256>.json,
@@ -204,6 +204,7 @@ def label_withdrawn(chunks):
                              effective_to=iso_date(day), withdrawn_by=by["file"])
 
 
+EXCLUDES_RE = re.compile(r"\b[A-Z]\d{1,2}A? ([A-Z][^.]*?) (?:is|are) not covered by this add-on\.")
 ADDON_HEAD_RE = re.compile(r"\s*([A-Z][a-z]+(?: [A-Z][a-z]+)*) add-on \(code [A-Z]+\)\s*$")
 RUPEES_RE = re.compile(r"(?:₹|\bRs\.?)\s*([\d,]*\d)")
 LOWER = ("manual", "sop", "guidelines", "faq", "brochure", "bulletin")     # Manual 2.1: the wording prevails over these
@@ -223,6 +224,9 @@ def label_addons(chunks):
         if name:
             c["addon"] = name
             c["text"] = f"{name} add-on: {c['text']}"
+            out = EXCLUDES_RE.search(c["text"])
+            if out:
+                c["excludes"] = [x.lower() for x in re.split(r", | and ", out.group(1))]
         if head:
             name = head.group(1)
 

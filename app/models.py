@@ -53,7 +53,8 @@ def retry_after(error):
 
 
 class Models:
-    def __init__(self):
+    def __init__(self, rows=None):
+        self.rows = rows       # a fixed [(base_url, model, key)], for tests; otherwise the settings decide
         self.clients = {}
         self.resting = {}      # model -> time until which it goes last
         self.lock = threading.Lock()
@@ -95,7 +96,7 @@ class Models:
         """(reply text or None, record). `usable(text)` says whether a reply can be used."""
         now = time.monotonic
         began = last_start = now()
-        order = chain()
+        order = self.rows or chain()
         done, tries, left = queue.Queue(), [], list(order)
 
         def start(entry):

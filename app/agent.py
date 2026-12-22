@@ -65,6 +65,7 @@ LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "answers.
 MAX_SAVED = 500
 LIMIT_RE = re.compile(r"\b(cap|capped|limit\w*|ceiling|max\w*|most|up to|how much|rupees?|rs)\b|₹", re.I)
 YES_NO_RE = re.compile(r"\s*(yes|no)\b(?!\s*\w)", re.I)      # "No", "No, ..." or "No. ...", but not "No rule ..."
+HOW_MUCH_RE = re.compile(r"\b(how (much|many|soon|often|long)|kitn[aei]|(what|which) (is the )?(\w+ )?(rate|percentage|depreciation|amount|limit|deductible)|the most|up to what)\b", re.I)
 YES_NO_QUESTION_RE = re.compile(r"(^|[.,?!]\s*)(is|are|does|do|did|can|will|has|have|was|were)\b", re.I)
 
 
@@ -606,8 +607,20 @@ class Assistant:
                 if not r["scope"] or re.search(rf"\b{r['scope']}\b", q, re.I):
                     old |= set(r["old"]); new |= set(r["new"])
 
+        # an add-on clause that leaves out the very item asked about: "Tyres, tubes and batteries are not covered by this add-on"
+        named = {c["addon"] for c in hits[:3] if c.get("addon")}
+        left_out = [c for c in hits if c.get("addon") in named and any(re.search(rf"\b{x[:-3]}(y|ies)\b" if x.endswith("ies") else rf"\b{re.escape(x.rstrip('s'))}s?\b", q, re.I)
+                                                                            for x in c.get("excludes", []))]
+        for c in left_out:
+            lines.append(f"{c['file']}, {c['locator']} names the item asked about, so the {c['addon']} add-on changes nothing for it: "
+                         f"\"{c['text'].split(': ', 1)[-1]}\"")
+
         def agrees(j):
             val = self.short_value(j["value"], j["answer"], q)
+            if HOW_MUCH_RE.search(q):
+                short = str(val).strip().lower().rstrip(".")
+                if short in ("yes", "no") or (left_out and re.match(r"(0|0%|nil|none|zero|no\b.*)$", short)):
+                    return False
             if no_limit and str(val).lower() == "not_found" and YES_NO_QUESTION_RE.search(q):
                 return False
             said = {int(n) for n in re.findall(r"\d+", str(val).replace(",", ""))}
@@ -621,19 +634,48 @@ class Assistant:
         return f" | limit replaced by {r['file']}" + (f" for {r['scope']} claims" if r["scope"] else "")
 
     @staticmethod
-    def short_value(val, answer, question):
-        """The API wants yes or no for a yes/no question. Models also send true/false, "none", or a phrase such as "no cap"."""
+    def figures(text):
+        """The distinct short figures in a text: rates as "50%", periods as "48 hours", rupee amounts as numbers."""
+        out = [f"{n}%" for n in re.findall(r"(\d+(?:\.\d+)?)\s*(?:%|per ?cent\b)", text, re.I)]
+        out += [f"{n} {unit.lower()}" for n, unit in re.findall(r"(\d+) ((?:working )?(?:hour|day|month|year)s?)\b", text, re.I)]
+        out += [int(re.sub(r"\D", "", a or b)) for a, b in re.findall(r"(?:₹|\bRs\.?|\bINR)\s*([\d,]*\d)|([\d,]*\d) rupees\b", text, re.I)]
+        return list(dict.fromkeys(out))
+
+    @classmethod
+    def short_value(cls, val, answer, question):
+        """The model's short answer in the form the API asks for. Free models also send true/false, "no cap" for no,
+        "50% under Schedule A" for 50%, 0.5 for 50%, or yes/no to a "how much" question whose figure is in the answer."""
+        how_much = bool(HOW_MUCH_RE.search(question))
         if isinstance(val, bool):
-            return "yes" if val else "no"
-        if not isinstance(val, str) or val.strip().lower() == "not_found":
-            return val
-        first = re.match(r"\s*(yes|no)(ne)?\b", val, re.I)
-        if not first or re.match(r"\s*no\w* (rule|information|data|mention|answer)\b", val, re.I):
-            return val
-        said = YES_NO_RE.match(answer)
-        if YES_NO_RE.match(val) or YES_NO_QUESTION_RE.search(question) or (said and said.group(1).lower() == first.group(1).lower()):
-            return first.group(1).lower()
+            val = "yes" if val else "no"
+        if isinstance(val, float) and 0 < val < 1 and f"{val * 100:g}%" in cls.figures(answer):
+            return f"{val * 100:g}%"
+        if isinstance(val, str) and val.strip().lower() != "not_found":
+            found = cls.figures(val)
+            if len(found) == 1:
+                return found[0]
+            first = re.match(r"\s*(yes|no)(ne)?\b", val, re.I)
+            if first and not how_much and not re.match(r"\s*no\w* (rule|information|data|mention|answer)\b", val, re.I):
+                said = YES_NO_RE.match(answer)
+                if YES_NO_RE.match(val) or YES_NO_QUESTION_RE.search(question) or (said and said.group(1).lower() == first.group(1).lower()):
+                    val = first.group(1).lower()
+        if how_much and str(val).strip().lower().rstrip(".") in ("yes", "no", "none", ""):
+            found = cls.figures(answer)
+            return found[0] if len(found) == 1 else val
         return val
+
+    @staticmethod
+    def cited(cite, answer, hits):
+        """The excerpts behind an answer: those the model lists, and those that the listed ones or the answer refer to.
+        A circular that says "as section 3.4 of the Motor Claims Manual allows" rests on section 3.4, so both are named."""
+        cite = cite if isinstance(cite, list) else [cite]
+        nums = [int(m.group(1)) for m in (re.fullmatch(r"\s*\[?(\d+)\]?\s*", str(x)) for x in cite) if m]
+        out = [hits[i] for i in dict.fromkeys(nums) if i < len(hits)] or hits[:2]
+        refers = " ".join([answer] + [c["text"] for c in out if c["doc_type"] != "manual" or not c["locator"].startswith("Annexure")])
+        named = {("manual", f"section {n}") for n in re.findall(r"\b(?:section|manual|see) (\d{1,2}\.\d{1,2})\b", refers, re.I)}
+        named |= {("sop", f"section {n}") for n in re.findall(r"\bSOP,? section (\d{1,2})\b(?!\.\d)", refers, re.I)}
+        named |= {("addon_wording", f"clause {n}") for n in re.findall(r"\bclause ([NKP]\d)\b", refers)}
+        return out + [c for c in hits if c not in out and (c["doc_type"], c["locator"]) in named][:3]
 
     def set_aside(self, q, role, hits):
         """Tell staff about a manual limit that the add-on wording overrides (Manual 2.1), when the question is about a limit."""
@@ -688,7 +730,7 @@ class Assistant:
                 raise RuntimeError("no model replied")
             m = re.search(r"\{.*\}", raw, re.S)
             j = json.loads(m.group(0))
-            cite = [hits[i] for i in j.get("cite", []) if isinstance(i, int) and 0 <= i < len(hits)] or hits[:2]
+            cite = self.cited(j.get("cite", []), j["answer"], hits)
             val = self.short_value(j.get("value"), j["answer"], q)
             if isinstance(val, str) and re.fullmatch(r"[₹\s]*[\d,]+", val.strip()):
                 val = int(re.sub(r"\D", "", val))

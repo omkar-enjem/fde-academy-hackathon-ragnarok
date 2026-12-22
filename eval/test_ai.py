@@ -215,6 +215,32 @@ def no_limit_is_an_answer():
     return "\"no limit\" is told apart from \"not in the documents\"; true/false and phrases become yes or no"
 
 
+def short_answers_and_sources():
+    """Kinds of slip that free models make, whatever the question."""
+    v = agent.Assistant.short_value
+    much, does = "Mere claim mein tyre pe depreciation kitna katega agar Nil Dep hai?", "Does the add-on cover tyres?"
+    for val, answer, q, out in (("50% (Schedule A)", "x", much, "50%"), (0.5, "Tyres are cut by 50%.", much, "50%"), ("50 percent", "x", much, "50%"),
+                                ("yes", "Haan, 50% katega.", much, "50%"), ("no", "It is 30% or 50%.", much, "no"),
+                                ("up to ₹2,500 per claim", "x", much, 2500), ("within 48 hours of the loss", "x", "How soon?", "48 hours"),
+                                ("35% or 40%", "x", much, "35% or 40%"), ("No, tyres stay out", "No.", does, "no"), (48, "48 hours", "How soon?", 48)):
+        assert v(val, answer, q) == out, (val, answer, v(val, answer, q))
+    # a circular that rests on a manual section brings that section; numbers sent as text still count
+    b = bot("ok")
+    q = "I have lost my RC book. What can I give LaneSure instead for my claim?"
+    hits = b.retrieve(q, "customer")
+    n = next(i for i, c in enumerate(hits) if "2026-17" in c["file"])
+    for cite in ([n], [str(n)], f"[{n}]"):
+        got = [c["locator"] for c in b.cited(cite, "DigiLocker is accepted.", hits)]
+        assert got[0] == "paragraph 1" and "section 3.4" in got, (cite, got)
+    # an item the add-on leaves out
+    for text in (much, "How much depreciation is cut on a battery if I have Nil Depreciation?"):
+        r = bot("say-0%", "say-50%").ask(text, STAFF)
+        assert r["value"] == "50%" and "changes nothing for it" in sent(), (text, r)
+    b = bot("ok"); b.ask("How much depreciation is cut on a door under Nil Depreciation?", STAFF)
+    assert "changes nothing for it" not in sent()
+    return "extra words, 0.5 for 50%, yes to \"how much\", a missing section, 0% for tyres under Nil Depreciation"
+
+
 def replaced_limit_is_not_used():
     for q in ("Up to what garage estimate can a collision claim be assessed on photographs today, without a physical survey?",
               "What is the photo assessment limit for collision claims now?",
@@ -272,7 +298,7 @@ if __name__ == "__main__":
     URL = f"http://127.0.0.1:{server.server_port}/v1"
     failed = 0
     for test in (free_models_only, failures_move_on, slow_model_is_overtaken, waits_for_a_fast_model, time_limit_holds, strict_model_is_asked_again,
-                 saved_answers_stay_private, wording_beats_manual, no_limit_is_an_answer,
+                 saved_answers_stay_private, wording_beats_manual, no_limit_is_an_answer, short_answers_and_sources,
                  replaced_limit_is_not_used, replacing_covers_new_text, rule_covers_new_text, towing_still_from_manual):
         try:
             print(f"PASS {test.__name__:28} {test()}")

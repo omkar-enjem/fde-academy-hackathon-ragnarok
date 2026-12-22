@@ -8,11 +8,13 @@ import datetime as dt
 import json
 import os
 import statistics
+import sys
 
 LOG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app", "logs", "answers.jsonl")
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")     # Windows: a file or a pipe may not accept the rupee sign
     p = argparse.ArgumentParser()
     p.add_argument("--last", type=int)
     p.add_argument("--log", default=LOG)
