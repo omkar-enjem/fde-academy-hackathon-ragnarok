@@ -18,6 +18,10 @@ A claims-desk assistant for LaneSure's customers, claims executives and claims m
 
 It also refuses safely: a customer asking about someone else's claim, requests to approve or change a claim, legal advice, and SIU findings for anyone below a Claims Manager. Phone and email are masked for executives, and Aadhaar is masked for everyone.
 
+| A payable amount, with its working | A request it declines |
+|---|---|
+| ![Payable amount with the working and the clauses](screenshots/ui_2_payable.jpg) | ![A declined request](screenshots/ui_3_declined.jpg) |
+
 ## How it works
 
 ```mermaid
@@ -34,7 +38,9 @@ flowchart LR
     C --> S
 ```
 
-The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/ingest.py`) splits documents into clause-level chunks with metadata: file, clause locator, document type, wording version, status (in force, draft or archived, proposed, unreadable), insurer, access level and region. A withdrawn circular (LS/CL/2026/33) is labelled when the files are read, so it counts only for dates when it still applied. A rupee limit that the manual puts on an add-on, but the add-on wording does not state, is labelled as having no effect (Manual 2.1) and never reaches the model. When a circular replaces a limit, every clause that still prints the old amount is marked, and a reply that uses it is passed over. Database tools and rule parsers are in `app/tools.py`.
+The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/ingest.py`) splits documents into clause-level chunks with metadata: file, clause locator, document type, wording version, status (in force, superseded, withdrawn, proposed, draft or archived, unreadable), insurer, access level, and the first day a rule counts. A withdrawn circular (LS/CL/2026/33) is labelled when the files are read, so it counts only for dates when it still applied. A rupee limit that the manual puts on an add-on, but the add-on wording does not state, is labelled as having no effect (Manual 2.1) and never reaches the model. When a circular replaces a limit, every clause that still prints the old amount is marked, and a reply that uses it is passed over while another model can answer. Database tools and rule parsers are in `app/tools.py`.
+
+**Counting.** "How many claims" questions are counted in code by status, city and date (`app/counts.py`). If part of the question cannot be applied, such as "flood" claims, the assistant says so and gives no number. Customers are counted on their own policies only.
 
 **Data warnings.** Claims executives and managers see a warning when a claim's own records conflict: Nil Depreciation on a car over 5 years old, a cashless claim at a garage outside the network, or a survey dated in the future. Customers do not see these.
 
@@ -50,20 +56,34 @@ cp app/.env.example app/.env        # then paste GROQ_API_KEY and OPENROUTER_API
 python app/app.py                   # serves http://localhost:8000/ask, voice page at http://localhost:8000/
 ```
 
-The first start builds the index (about 20 seconds) and caches it in `app/cache/index.pkl`, keyed by the data files' names and sizes, so a different `DATA_DIR` is indexed fresh.
+The first start builds the index and caches it in `app/cache/index.pkl`, keyed by the data files' names and sizes and by the loader's own code, so a different `DATA_DIR` or a changed loader is indexed fresh. The first start takes a few seconds on a fast machine and about 20 on a slow one.
+
+The assistant treats 18 December 2026 as today, the date the scenarios use (`TODAY` in `app/tools.py`).
+
+Check it, in a second terminal:
+
+```bash
+python tools/runner.py --url http://127.0.0.1:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl
+python tools/score.py --answers answers.jsonl
+python tools/ai_report.py --last 53     # which model answered, and how fast
+```
+
+Without a key, `python eval/test_all_53.py` checks all 53 questions with a stand-in model. The other tests are listed in [EVALUATION.md](EVALUATION.md).
 
 ## Results
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points checked against the live Vercel URL, plus voice (a local run gave 108; one or two document answers can vary between runs because of the free model) |
-| Your own tests in `eval/` | retrieval recall@5 85%, recall@1 60% on 20 labelled questions (`python eval/recall.py`) |
+| RAGnarök scenarios, live URL, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points, plus voice. Measured before the 22 December changes; the current version is still to be scored live |
+| Same scenarios, current version on a laptop, 22 December | **110 of 110** in one run. Earlier runs the same day gave 105 to 110, because free models word 16 of the 53 answers |
+| Answer time, same laptop run | AI answers: middle 0.88 s, slowest 9.8 s. Database, calculator and rule answers: middle 0.01 s |
+| Our own tests in `eval/` | retrieval recall@5 85%, recall@1 60% on 20 labelled questions (`python eval/recall.py`) |
 
 The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the key decisions in [DECISIONS.md](DECISIONS.md). Step documents: [stakeholder map](docs/01_Stakeholder_Map.md), [problem statement](docs/02_Problem_Statement_PDU.md), [RAPID](docs/03_RAPID.md), [architecture](docs/04_Architecture.md).
 
 ## Built with
 
-Python, FastAPI, LangGraph, rank-bm25, SQLite (read-only), pypdf + cryptography, openpyxl, OpenAI SDK pointed at free models on Groq (gpt-oss-120b, Qwen 3.8 27B, gpt-oss-20b) and OpenRouter (NVIDIA Nemotron, Recursive Flint), openai-whisper (offline, at build time, for the audio), browser Web Speech API for voice, deployed on Vercel. Built with Claude Code.
+Python, FastAPI, LangGraph, rank-bm25, SQLite (read-only), pypdf + cryptography, openpyxl, OpenAI SDK pointed at free models on Groq (gpt-oss-120b, Qwen 3.8 27B, gpt-oss-20b) and OpenRouter (NVIDIA Nemotron, Recursive Flint), openai-whisper (offline, at build time, for the audio), Claude Code (read the scans and images once, at build time), browser Web Speech API for voice, deployed on Vercel. Built with Claude Code.
 
 ---
 *LaneSure General Insurance is a fictional company. Every name, number and record in this repository is synthetic.*

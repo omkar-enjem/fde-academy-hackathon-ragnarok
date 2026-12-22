@@ -2,9 +2,20 @@
 
 ## Scorecard
 
-**110 of 110 points** from the official runner and scorer against the live Vercel deployment (an earlier run against the local server gave 108 of 110). Local run details: points from the official runner and scorer against the local server (`python app/app.py`, then `tools/runner.py` and `tools/score.py`): Level 1 7 of 7, Level 2 26 of 28, Level 3 51 of 51, Level 4 24 of 24. Voice (D9) is shown in the video. The one miss in that run was F2 (Engine Protect cap). See [SCORECARD.md](SCORECARD.md).
+All runs use the official runner and scorer (`tools/runner.py`, `tools/score.py`). Voice (D9) is not in these points; it belongs to the video.
 
-Runs vary slightly from one run to the next because the free models are not deterministic. The questions that answer from code (claims, payable amounts, approvers, garages, counts, refusals, media) are identical on every run; only the document questions that the model words can change. In local runs the ones that sometimes fail are A2/D2 (tyres under Nil Depreciation; the model sometimes misses that clause N2 keeps tyre depreciation) and F2 (the model sometimes takes the manual's ₹50,000 Engine Protect figure although the add-on wording, which prevails, has no cap).
+| Date | Where | Version | Points | Misses |
+|---|---|---|---|---|
+| before 22 December's changes | laptop | first version | 108 of 110 | F2 |
+| before 22 December's changes | live Vercel URL, [SCORECARD.md](SCORECARD.md) | first version | **110 of 110** | none |
+| 22 December | laptop | three Groq models | 105 of 110 | F2, F7 |
+| 22 December | laptop | the same version again | 110 of 110 | none |
+| 22 December | laptop | replaced limits and reply check added | 106 of 110 | D2, F5 |
+| 22 December, 7:39 PM India time | laptop | current version, after the cross-check of all 53 | **110 of 110** | none |
+
+The current version is not on the live site yet, so SCORECARD.md still shows the first version.
+
+Scores move between runs because free models word 16 of the 53 answers. The other 37 (claims, payable amounts, approvers, garages, counts, refusals, media) come from code and are the same in every run. The fixes after each miss are described under "Anything else you measured". One full score is good evidence, not proof that every later run will match it.
 
 ## Retrieval
 
@@ -27,13 +38,30 @@ The audio miss is expected: the recording is used by a deterministic handler (co
 
 ## Your own tests
 
-20 retrieval questions in `eval/retrieval.jsonl`, chosen to cover every kind of source and the traps: rules that changed (circulars, endorsements, the 2027 addendum), wording versions, definitions, and media. Run: `python eval/recall.py`. The full scenario run without a server: `python tools/run_local.py`.
+None of these needs a key except the last two.
+
+| Command | What it checks | Result |
+|---|---|---|
+| `python eval/recall.py` | 20 retrieval questions on every kind of source and the traps: changed rules, wording versions, definitions, media | recall@5 85% |
+| `python eval/test_all_53.py` | all 53 scenario questions; the 16 AI ones with a stand-in model | 37 of 37 pass without AI; 439 stand-in checks, 0 failed |
+| `python eval/test_ai.py` | time limit, busy and broken models, saved answers, short answers, sources | 14 of 14 |
+| `python eval/test_labels.py` | withdrawn, replaced and overridden limits; endorsement and rate card dates | pass |
+| `python eval/test_counts.py` | "how many claims" in different wordings, dates and roles | 20 of 20 |
+| `python eval/test_data_issues.py` | wording versions, drafts, planted orders, warnings for staff, 815 stored amounts | 11 of 11 |
+| `python tools/run_local.py` | the 53 scenario questions without a server | needs a key for the 16 AI questions |
+| `python eval/model_matrix.py` | the 16 AI questions on each Groq model | needs a Groq key; not run with real models yet |
 
 ## One improvement you measured
 
 | What you changed | Points before | Points after | Kept? |
 |---|---|---|---|
 | Cross-reference following + authority labels in the prompt + adding the excerpt that contains the answer's figure to the sources | 47 of 53 questions | 51 of 53 questions | Yes |
+
+Speed, measured separately on 22 December, on one laptop:
+
+| What changed | Average time of the 16 AI answers before | After | Kept? |
+|---|---|---|---|
+| Three Groq models taking turns, instead of one Groq model backed by OpenRouter | 8.6 s | 2.4 s (2.3 s in the current version) | Yes |
 
 ## Anything else you measured
 
@@ -46,7 +74,8 @@ The audio miss is expected: the recording is used by a deterministic handler (co
   - Both fixes pass with stand-in models. With real models, the first run that had them scored 106 of 110: F2 and F7 passed, on the same models that had failed them. The new misses were D2 (Hinglish, wrong short answer) and F5 (right answer, but the deciding section 3.4 was not among the sources).
 - A second local run that evening scored 110 of 110, with AI answers in 0.5 to 10.7 s (average 2.2 s). Its token counts and model order match the version before the two fixes, so it shows how much the score can move between runs, not that the fixes work.
 - All 53 questions without a key: `python eval/test_all_53.py`. The 37 that need no AI are scored with the official key and all pass. For the 16 AI questions, a stand-in model gives the right content in many careless forms (13 or so ways to write the short answer, and any single excerpt as the only source), and the official scorer must still accept the result. It cannot show whether a real model reads the clause correctly.
-- Local run after that cross-check (22 December 2026, 7:39 PM India time): 110 of 110, D2 and F5 included. All 16 AI answers came from free Groq models (6 gpt-oss-120b, 5 qwen3.8-27b, 5 gpt-oss-20b). Middle time 0.88 s, average 2.3 s; 12 of 16 took 1.2 s or less, and the slowest 9.8 s. The slow ones came with Groq's per-minute limit, which turned away 10 tries. This is one run on one computer; the live site is not scored yet.
-- The questions land on different models in each run, so one run can miss a weak model. `python eval/model_matrix.py` asks all 16 AI questions on each Groq model, scores them with the official key and prints every miss: 48 requests, about 5 minutes. Results are still to be added.
+- Local run after that cross-check (22 December 2026, 7:39 PM India time): 110 of 110, D2 and F5 included. All 16 AI answers came from free Groq models (6 gpt-oss-120b, 5 qwen3.8-27b, 5 gpt-oss-20b). Middle time 0.88 s, average 2.3 s; 12 of 16 took 1.2 s or less, and the slowest 9.8 s. The slow ones came with Groq's per-minute limit, which turned away 10 tries. This is one run on one computer; the live site has not been scored with this version.
+- Questions asked one at a time on the same laptop, as a person would: two reworded document questions took 0.9 s and 1.0 s, both on gpt-oss-120b at the first try, and a repeated question took 0.01 s from the saved answers. Three reworded questions (the most Engine Protect pays, a tyre with Nil Depreciation, a collision claim from pictures) were all answered correctly.
+- The questions land on different models in each run, so one run can miss a weak model. `python eval/model_matrix.py` asks all 16 AI questions on each Groq model, scores them with the official key and prints every miss: 48 requests, about 5 minutes. It has not been run with real models yet.
 - Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run.
-- Index build: about 20 seconds on first start, then loaded from the cache.
+- Index build: 3 seconds on a cloud machine and about 20 on the first laptop run, then loaded from the cache.

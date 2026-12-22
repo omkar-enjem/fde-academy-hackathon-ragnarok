@@ -8,7 +8,7 @@
 - **Revisit when:** a new product line adds calculation rules faster than they can be coded.
 
 ## Decision 2: BM25 with metadata filters and cross-reference following, no embeddings
-- **Context:** only an OpenRouter key; no embedding API key; Vercel bundle limits; one night.
+- **Context (19 December):** only an OpenRouter key; no embedding API key; Vercel bundle limits; one night.
 - **Options:** (a) dense embeddings with a vector store; (b) BM25 plus metadata (status, insurer, access, version) plus following endorsements, defined terms and neighbouring clauses.
 - **Chosen because:** on 20 labelled retrieval questions, recall@5 is 85% with expansion, against 75% without it. The hard cases are "rule in force" problems (draft vs approved, superseded circulars), which metadata filters fix and embeddings would not.
 - **Trade-off:** weaker on paraphrased questions; a synonym list carries some of that.
@@ -18,7 +18,7 @@
 - **Context:** no OCR engine or vision key in the deployment; scanned circular 44 has a wrong embedded text layer (₹1,60,000, while the image says ₹1,00,000).
 - **Options:** (a) OCR at request time; (b) transcribe once, store text in `app/cache/media/<sha256>.json`, and prefer it over any text layer.
 - **Chosen because:** answers are identical across runs, need no model at request time, and the wrong text layer is never used. The illegible fax is marked unreadable, so the assistant answers "not found" instead of guessing (E8).
-- **Trade-off:** a new scan needs `tools/transcribe_audio.py` or a vision pass before it is searchable.
+- **Trade-off:** a new recording needs `tools/transcribe_audio.py`, and a new scan or image needs a vision pass, before it is searchable. The scans here were read once with Claude Code; the repository has no script for that step.
 - **Revisit when:** documents arrive daily; then run OCR in the ingestion job.
 
 ## Decision 4: Instructions found inside data are ignored
@@ -51,8 +51,22 @@
 
 ## Decision 8: Check the model's reply against what the labels already settle
 - **Context:** the same question went to different free models and got different answers. Circular 2026/43 raised the photo limit to ₹60,000 for collision claims, but five other clauses still print ₹50,000, and one model followed those.
-- **Options:** (a) drop models until one is left; (b) answer that question with a fixed rule; (c) label the replaced limit when the files are read, tell the model, and pass over a reply that still uses the old amount.
+- **Options:** (a) drop models until one is left; (b) answer that question with a fixed rule; (c) label the replaced limit when the files are read, tell the model, and pass over a reply that still uses the old amount. If no other model answers in time, that reply is still used.
 - **Chosen because:** (c) works the same for every model, and for any circular that says it "replaces the limit in" a section. Flood claims and earlier dates keep the old limit.
 - **Also done in code:** proposed, withdrawn and not-yet-started endorsements and the 2027 rate card are left out unless the question is about them. The code also checks the form of the short answer (yes or no, 50%, 48 hours), items that an add-on clause leaves out, and the sources: the clause closest to the answer, and any section it rests on, are always named.
 - **Trade-off:** a circular that changes a limit in other words is not recognised; there the model must read the chain itself.
 - **Revisit when:** a new circular uses different wording. Then extend `label_replaced` in `app/ingest.py`.
+
+## Decision 9: Count by what the question says, and name what cannot be counted
+- **Context:** "how many claims" questions come in many wordings, with dates and cities, in English and Hinglish. A count that silently drops a condition looks right and is wrong.
+- **Options:** (a) let the model write SQL; (b) a parser for status, city and date over fixed queries, which gives no number when it meets a word it does not understand.
+- **Chosen because:** (b) never invents a number: "How many flood claims were settled in Pune?" is answered with what it cannot apply. All 20 checks in `python eval/test_counts.py` pass, and customers are counted on their own policies only.
+- **Trade-off:** some fair questions get no number, for example by cause, or "last week".
+- **Revisit when:** the desk often asks for counts by cause or garage; then add those columns to the parser.
+
+## Decision 10: Warn staff about conflicting records, and change nothing
+- **Context:** some claims break a rule in their own records: Nil Depreciation on a car over 5 years old (39 claims), cashless at a garage outside the network (55), a survey dated in the future (16).
+- **Options:** (a) correct the amount automatically; (b) ignore it; (c) answer as before and add a warning for executives and managers.
+- **Chosen because:** (c) leaves the decision to a person, which the approval rules require. The calculated amounts still match the stored amount on all 815 approved and settled claims (`python eval/test_data_issues.py`).
+- **Trade-off:** a warning can be overlooked, and customers are not told.
+- **Revisit when:** the Head of Claims decides how such claims should be handled.
