@@ -279,6 +279,36 @@ def completed_months(start, end):
     return m
 
 
+REGISTER_DATE = dt.date(2026, 11, 1)     # the network register is a snapshot of this day; earlier status is unknown
+
+
+def data_warnings(db, rules, claim_no):
+    """Records on a claim that break a rule. They are reported for a person to check: no amount or status changes.
+    Returns (kind, text, source) for each one found."""
+    c = db.claim(claim_no)
+    if not c:
+        return []
+    out = []
+    reg, start = dt.date.fromisoformat(c["registration_date"]), dt.date.fromisoformat(c["start_date"])
+    months = (start.year - reg.year) * 12 + start.month - reg.month
+    if "ZD" in (c["addons"] or "").split(",") and (months, start.day) > (60, reg.day):
+        out.append(("nil_dep_age", f"this policy has Nil Depreciation, but the car was more than 5 years old when the policy started "
+                    f"(registered {fmt_date(reg)}, policy started {fmt_date(start)}). Clause N4 does not allow that. "
+                    "Any payable amount is left as calculated; a person should check it.", "03_Addon_Covers_Wording.pdf, clause N4"))
+    reported = dt.date.fromisoformat(c["intimation_date"])
+    if c["mode"] == "cashless" and reported >= REGISTER_DATE:
+        state, srcs, _ = rules.garage_status(c["garage_id"], reported)
+        if state is False:
+            out.append(("garage_not_cashless", f"this claim is marked cashless, but garage {c['garage_id']} was not in the cashless network on "
+                        f"{fmt_date(reported)}, when the claim was reported.", srcs[0]))
+    for s in db.survey(claim_no):
+        day = dt.date.fromisoformat(s["survey_date"])
+        if day > TODAY:
+            out.append(("future_survey", f"the survey is dated {fmt_date(day)}, which is after today ({fmt_date(TODAY)}). "
+                        "The date looks wrong.", "database: surveys"))
+    return out
+
+
 def payable(db, rules, claim_no):
     """Clause C8 order: parts less depreciation + labour + consumables (C4/C4A) - compulsory - voluntary.
     C7 total-loss test first. Add-ons: Nil Depreciation N1-N3, Consumables K1-K2, Engine Protect P1 / exception E4."""

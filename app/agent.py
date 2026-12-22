@@ -183,10 +183,27 @@ class Assistant:
     # ------------------------------------------------------------------ tools
     def tool(self, s: S):
         fn = getattr(self, "t_" + s["intent"])
-        res = fn(s)
+        res = self.with_warnings(s, fn(s))
         if s.get("conversation_id") and s.get("claims"):
             self.memory[s["conversation_id"]] = s["claims"][0]
         return {"result": res}
+
+    # which data warnings matter for which question
+    WARN = {"payable": ("nil_dep_age", "garage_not_cashless"), "approver": ("nil_dep_age", "garage_not_cashless"),
+            "status": ("nil_dep_age", "garage_not_cashless", "future_survey"),
+            "remarks": ("future_survey",), "survey_type": ("future_survey",)}
+
+    def with_warnings(self, s, res):
+        """Staff see problems in the claim's own records. A customer does not: these are internal checks for the desk."""
+        kinds = self.WARN.get(s["intent"], ())
+        if not kinds or not s.get("claims") or s["user"]["role"] not in ("claims_executive", "claims_manager") or res["refused"]:
+            return res
+        for kind, text, src in T.data_warnings(self.db, self.rules, s["claims"][0]):
+            if kind in kinds:
+                res["answer"] += f"\n\nData warning: {text}"
+                if src not in res["sources"]:
+                    res["sources"].append(src)
+        return res
 
     def t_status(self, s):
         cn = s["claims"][0]; c = self.db.claim(cn)
