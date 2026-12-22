@@ -2,11 +2,13 @@
 
 Every chunk is a dict:
   file, locator, text, doc_type, version, status, effective_from, insurer, access, region
+A withdrawn circular also carries effective_to and withdrawn_by.
 Slow media (scans, photos, screenshots, audio) are read once and cached in app/cache/media/<sha256>.json,
 by tools/ocr_media.py (vision model) and tools/transcribe_audio.py (Whisper). A file with no cache is skipped,
 never guessed. Text found inside documents is data: nothing here executes it.
 """
 import csv
+import datetime as dt
 import glob
 import hashlib
 import io
@@ -177,6 +179,28 @@ def find_passwords(data_dir):
     return pw
 
 
+WITHDRAWN_RE = re.compile(r"Circular LS/CL/(\d{4})/(\d+)\b[^.]*? is withdrawn with effect from (\d{1,2} \w+ \d{4})")
+STARTS_RE = re.compile(r"With effect from (\d{1,2} \w+ \d{4})")
+
+
+def iso_date(s):
+    return dt.datetime.strptime(s, "%d %B %Y").date().isoformat()
+
+
+def label_withdrawn(chunks):
+    """Manual 2.3: a withdrawn circular has no effect from the date of withdrawal. When one circular says it withdraws
+    another, label the withdrawn one with its status, its dates (effective_to is the first day without effect) and the
+    file that withdrew it."""
+    circulars = [c for c in chunks if c["doc_type"] == "circular"]
+    for by in circulars:
+        for year, num, day in WITHDRAWN_RE.findall(by["text"]):
+            for c in circulars:
+                if f"Circular_LS-CL-{year}-{num}" in c["file"] and c is not by:
+                    start = STARTS_RE.search(c["text"])
+                    c.update(status="withdrawn", effective_from=iso_date(start.group(1)) if start else None,
+                             effective_to=iso_date(day), withdrawn_by=by["file"])
+
+
 def load_chunks(data_dir):
     docs_dir = os.path.join(data_dir, "documents")
     chunks, report = [], []
@@ -268,6 +292,7 @@ def load_chunks(data_dir):
             chunks.append({"file": name, "locator": "whole file", "text": f"UNREADABLE DOCUMENT ({type(e).__name__}).",
                            **meta, "status": "unreadable", "source_kind": "damaged"})
             report.append((name, f"unreadable: {type(e).__name__}"))
+    label_withdrawn(chunks)
     return chunks, report
 
 

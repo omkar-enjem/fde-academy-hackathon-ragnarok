@@ -40,11 +40,14 @@ def _fingerprint(d):
         for f in sorted(files):
             p = os.path.join(root, f)
             h.update(f"{os.path.relpath(p, d)}|{os.path.getsize(p)}".encode())
+    with open(ingest.__file__, "rb") as f:     # a change to the loader or its labels also rebuilds the index
+        h.update(f.read().replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
 
 def _load():
-    """Index the documents. A prebuilt index is used only if it was built from exactly these files (names and sizes)."""
+    """Index the documents. A prebuilt index is used only if it was built from exactly these files (names and sizes)
+    by this version of the loader."""
     import pickle
     cache = os.path.join(HERE, "cache", "index.pkl")
     fp = _fingerprint(DATA_DIR)

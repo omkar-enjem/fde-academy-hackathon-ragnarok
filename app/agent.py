@@ -428,16 +428,23 @@ class Assistant:
                         n, ["database: claims"])
 
     # ------------------------------------------------------------------ RAG
-    def eligible(self, c, role):
-        return c["status"] in ("in_force",) and c["insurer"] == "LaneSure" and (c["access"] == "all" or role == "claims_manager") \
+    @staticmethod
+    def in_effect(c, on):
+        """A withdrawn circular counts only when the question is about a date on which it still applied."""
+        if c["status"] == "withdrawn":
+            return (c["effective_from"] or "") <= on.isoformat() < c["effective_to"]
+        return c["status"] == "in_force"
+
+    def eligible(self, c, role, on=T.TODAY):
+        return self.in_effect(c, on) and c["insurer"] == "LaneSure" and (c["access"] == "all" or role == "claims_manager") \
             and c["doc_type"] not in ("notice", "it_export", "regional_memo")
 
     def retrieve(self, q, role, k=10):
-        ql = q.lower()
+        ql = q.lower(); on = self.parse_when(q)
         for a, b in SYN.items():
             if a in ql:
                 ql += " " + b
-        pool = [c for c in self.chunks if self.eligible(c, role)]
+        pool = [c for c in self.chunks if self.eligible(c, role, on)]
         # wording version filter: "current wording" or "starts today" -> the newest version in force today
         if re.search(r"current (private car )?wording|starts today|start(ed|s)? on or after 15 december|16 december 2026", ql):
             pool = [c for c in pool if c["doc_type"] != "wording" or c["version"] == "v5"]
@@ -461,7 +468,7 @@ class Assistant:
         for c in top[:3]:
             n = idx.get(id(c))
             for j in (n - 1, n + 1) if n is not None else ():
-                if 0 <= j < len(self.chunks) and self.chunks[j]["file"] == c["file"] and self.eligible(self.chunks[j], role):
+                if 0 <= j < len(self.chunks) and self.chunks[j]["file"] == c["file"] and self.eligible(self.chunks[j], role, on):
                     add(nbrs, self.chunks[j])
         # 1. cross-references: a manual section pulls in the Annexure C endorsements that amend it
         xref = []

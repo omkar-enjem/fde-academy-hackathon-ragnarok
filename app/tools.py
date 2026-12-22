@@ -213,7 +213,7 @@ class Rules:
         limit = money(re.search(r"exceeds ₹([\d,]+)", sop).group(1)); src = "04_Claims_Desk_SOP.docx, section 4"
         events = []
         for c in self.chunks:
-            if c["doc_type"] != "circular" or c["status"] != "in_force":
+            if c["doc_type"] != "circular" or c["status"] not in ("in_force", "withdrawn"):
                 continue
             t = c["text"]
             num = re.search(r"Circular LS/CL/(\d{4})/(\d+)", t)
