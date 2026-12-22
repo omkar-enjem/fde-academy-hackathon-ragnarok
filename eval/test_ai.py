@@ -25,7 +25,7 @@ GOOD = json.dumps({"answer": "No, the wording sets no limit.", "value": "no", "c
 
 
 class FakeModel(BaseHTTPRequestHandler):
-    """The model name says how it behaves: ok, slow-N (N seconds), busy (429), broken (not JSON), strict (rejects settings)."""
+    """The model name says how it behaves: ok, slow-N (N seconds), busy (429), broken (not JSON), limited (429 once, free again after 1 s), strict (rejects settings)."""
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -33,7 +33,7 @@ class FakeModel(BaseHTTPRequestHandler):
         SEEN.append(body)
         if name.startswith("slow"):
             time.sleep(float(name.split("-")[1]))
-        code = 429 if name == "busy" else 400 if name == "strict" and "reasoning_effort" in body else 200
+        code = 429 if name == "busy" or (name == "limited" and len([b for b in SEEN if b["model"] == name]) == 1) else 400 if name == "strict" and "reasoning_effort" in body else 200
         out = {"id": "x", "object": "chat.completion", "created": 0, "model": name,
                "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "hello" if name == "broken" else GOOD}}],
                "usage": {"prompt_tokens": 1200, "completion_tokens": 40, "total_tokens": 1240, "cost": 0}}
@@ -41,6 +41,8 @@ class FakeModel(BaseHTTPRequestHandler):
         try:
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
+            if name == "limited":
+                self.send_header("retry-after", "1")
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
@@ -72,7 +74,7 @@ def free_models_only():
     del os.environ["OPENROUTER_MODELS"]
     assert len(models.chain()) == 3 and all(m.endswith(":free") for _, m, _ in models.chain())
     os.environ["GROQ_API_KEY"] = "k"
-    assert models.chain()[0][0] == models.GROQ and len(models.chain()) == 4
+    assert [c[0] for c in models.chain()] == [models.GROQ] * 3 + [models.OPENROUTER] * 3
     del os.environ["GROQ_API_KEY"], os.environ["OPENROUTER_API_KEY"]
     assert models.chain() == []
     return "a paid model is skipped even if someone lists it"
@@ -96,6 +98,24 @@ def slow_model_is_overtaken():
     assert r["value"] == "no" and row["model"] == "ok" and row["ms"] < 2000, row
     assert row["tries"][0]["result"] == "still running", row
     return f"answered in {row['ms'] / 1000:.1f} s although the first model takes 3 s"
+
+
+def waits_for_a_fast_model():
+    """A fast model that is free again in a moment is worth more than a slow one; a long rest is not waited for."""
+    m = models.Models()
+    fast, fast2, slow = (models.GROQ, "fast", "k"), (models.GROQ, "fast2", "k"), (models.OPENROUTER, "slow:free", "k")
+    now = time.monotonic()
+    m.resting = {"fast": now + 3}
+    assert m.pick([fast, fast2, slow]) == (fast2, 0.0)
+    entry, wait = m.pick([fast, slow])
+    assert entry == fast and 2 < wait <= 3, (entry, wait)
+    m.resting = {"fast": now + 30}
+    assert m.pick([fast, slow]) == (slow, 0.0)
+    assert m.pick([fast])[0] == fast
+    r = bot("limited").ask("Is there a cap on Engine Protect?", STAFF, log=True)
+    row = last()
+    assert r["value"] == "no" and len(row["tries"]) == 2 and 900 < row["ms"] < 2500, row
+    return f"a model that asked for 1 s was asked again and answered after {row['ms'] / 1000:.1f} s"
 
 
 def time_limit_holds():
@@ -193,7 +213,7 @@ if __name__ == "__main__":
     threading.Thread(target=server.serve_forever, daemon=True).start()
     URL = f"http://127.0.0.1:{server.server_port}/v1"
     failed = 0
-    for test in (free_models_only, failures_move_on, slow_model_is_overtaken, time_limit_holds, strict_model_is_asked_again,
+    for test in (free_models_only, failures_move_on, slow_model_is_overtaken, waits_for_a_fast_model, time_limit_holds, strict_model_is_asked_again,
                  saved_answers_stay_private, wording_beats_manual, rule_covers_new_text, towing_still_from_manual):
         try:
             print(f"PASS {test.__name__:28} {test()}")

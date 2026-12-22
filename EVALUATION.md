@@ -39,6 +39,7 @@ The audio miss is expected: the recording is used by a deterministic handler (co
 
 - Answer time: database and calculation answers about 10 ms; document answers 7 to 25 seconds (one model call).
 - Model calls: 37 of 53 scenario questions use no model; about 16 calls for a full run.
-- AI step: `python eval/test_ai.py` runs 9 checks with stand-in models, so it needs no key. It covers free models only, busy, broken and slow models, the time limit, saved answers, and "the wording beats the manual" in four phrasings.
-- Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run. The scores and times above were measured before this change.
+- AI step: `python eval/test_ai.py` runs 10 checks with stand-in models, so it needs no key. It covers free models only, busy, broken and slow models, the time limit, saved answers, and "the wording beats the manual" in four phrasings.
+- Local run on 22 December 2026 with a Groq key (times only; the score is not confirmed): Groq answered 7 of the 16 AI questions in 0.5 to 1.1 s; after its tokens-a-minute limit was reached, the other 9 went to slower OpenRouter models and took 5.7 to 19.1 s. Two more Groq models and a short wait were added after this run and are not in these numbers.
+- Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run.
 - Index build: about 20 seconds on first start, then loaded from the cache.
