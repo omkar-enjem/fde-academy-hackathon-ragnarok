@@ -560,10 +560,11 @@ class Assistant:
     def reword(self, q):
         """(the question in the documents' words or None, record of the tries)"""
         rows = [m for m in models.chain() if m[0] != models.OPENROUTER]       # too slow for a step before the answer
-        if self.models.rows is None and not rows:
+        fixed = getattr(self.models, "rows", None)
+        if not (fixed or rows):
             return None, None
         text, ai = self.models.ask([{"role": "system", "content": self.REWORD}, {"role": "user", "content": q}],
-                                   lambda t: 0 < len(t.split()) <= 60, rows=self.models.rows or rows, deadline=self.REWORD_SECONDS)
+                                   lambda t: 0 < len(t.split()) <= 60, rows=fixed or rows, deadline=self.REWORD_SECONDS)
         return (" ".join(text.split()) if text else None), ai
 
     def retrieve(self, q, role, k=10, reworded=None):
