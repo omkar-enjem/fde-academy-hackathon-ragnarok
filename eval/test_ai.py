@@ -10,13 +10,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "app"))
 os.chdir(ROOT)
-for k in ("LLM_CHAIN", "OPENROUTER_MODELS", "GROQ_API_KEY", "OPENROUTER_API_KEY"):
+for k in ("LLM_CHAIN", "OPENROUTER_MODELS", "GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "GEMINI_MODELS", "GROQ_MODELS"):
     os.environ[k] = ""          # app/.env must not add real models to this test
 import app as A  # noqa: E402
 import agent  # noqa: E402
 import models  # noqa: E402
 
-for k in ("LLM_CHAIN", "OPENROUTER_MODELS", "GROQ_API_KEY", "OPENROUTER_API_KEY"):
+for k in ("LLM_CHAIN", "OPENROUTER_MODELS", "GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "GEMINI_MODELS", "GROQ_MODELS"):
     os.environ.pop(k)
 agent.LOG = os.path.join(tempfile.mkdtemp(), "answers.jsonl")
 STAFF = {"id": "ST-003", "role": "claims_executive"}
@@ -83,9 +83,16 @@ def free_models_only():
     assert len(models.chain()) == 3 and all(m.endswith(":free") for _, m, _ in models.chain())
     os.environ["GROQ_API_KEY"] = "k"
     assert [c[0] for c in models.chain()] == [models.GROQ] * 3 + [models.OPENROUTER] * 3
-    del os.environ["GROQ_API_KEY"], os.environ["OPENROUTER_API_KEY"]
+    os.environ["GEMINI_API_KEY"] = "k"
+    assert [c[0] for c in models.chain()] == [models.GROQ] * 3 + [models.GEMINI] * 2 + [models.OPENROUTER] * 3
+    os.environ["GEMINI_MODELS"] = "gemini-4-argon,gemini-3.8-flash,gemini-3.1-pro-preview"
+    assert [m for b, m, _ in models.chain() if b == models.GEMINI] == ["gemini-3.8-flash"]
+    os.environ["GROQ_MODELS"] = ","          # how to switch Groq off for a try
+    assert [c[0] for c in models.chain()] == [models.GEMINI] + [models.OPENROUTER] * 3
+    for k in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "GEMINI_MODELS", "GROQ_MODELS"):
+        del os.environ[k]
     assert models.chain() == []
-    return "a paid model is skipped even if someone lists it"
+    return "a paid model is skipped even if someone lists it; Groq, then Gemini, then OpenRouter"
 
 
 def failures_move_on():
@@ -120,6 +127,13 @@ def waits_for_a_fast_model():
     m.resting = {"fast": now + 30}
     assert m.pick([fast, slow]) == (slow, 0.0)
     assert m.pick([fast])[0] == fast
+    gemini = (models.GEMINI, "gemini", "k")
+    m.resting = {"fast": now + 3}
+    assert m.pick([fast, gemini, slow]) == (gemini, 0.0), "Gemini steps in at once when Groq is at its limit"
+    m.resting = {"fast": now + 30, "gemini": now + 3}
+    assert m.pick([fast, gemini, slow])[0] == gemini
+    m.resting = {"fast": now + 30, "gemini": now + 30}
+    assert m.pick([fast, gemini, slow]) == (slow, 0.0)
     r = bot("limited").ask("Is there a cap on Engine Protect?", STAFF, log=True)
     row = last()
     assert r["value"] == "no" and len(row["tries"]) == 2 and 900 < row["ms"] < 2500, row
@@ -153,6 +167,9 @@ def strict_model_is_asked_again():
                     return "reply"
     m.client = lambda base, key: Client
     assert m.call(models.GROQ, "openai/gpt-oss-120b", "k", []) == "reply" and len(seen) == 2
+    seen.clear()
+    m.call(models.GEMINI, "gemini-3.8-flash", "k", [])
+    assert seen[0]["reasoning_effort"] == "low" and "seed" not in seen[0] and "temperature" not in seen[0], seen[0]
     return "a model that rejects the short-reasoning setting is asked without it"
 
 

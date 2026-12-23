@@ -4,6 +4,8 @@ The models are tried in order. A model that fails makes the next one start at on
 running while the next one starts, and the first usable reply wins. Groq's free plan allows few tokens a minute for each
 model, so several Groq models take turns, and a short wait for one of them is preferred to a slow model. Everything stops at DEADLINE seconds, so an answer
 always leaves inside the 60 seconds that hackathon/API.md allows.
+
+Order: Groq, then Gemini, then OpenRouter. A provider is left out when its key is not set.
 """
 import os
 import queue
@@ -14,8 +16,12 @@ from openai import BadRequestError, OpenAI
 
 OPENROUTER = "https://openrouter.ai/api/v1"
 GROQ = "https://api.groq.com/openai/v1"
+GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/"
 FREE_MODELS = "nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3-ultra-550b-a55b:free,recursive/flint-v1.1:free"
 GROQ_MODELS = "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
+GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.8-flash"      # the lighter one first: it is reported to allow more questions a day
+# Models on the free tier of https://ai.google.dev/gemini-api/docs/pricing. Others, such as gemini-4-argon, cost money.
+GEMINI_FREE = {"gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"}
 DEADLINE = 45.0      # seconds for all tries of one question together
 START_NEXT = 8.0     # seconds to wait for a slow model before the next one starts as well
 REST = 60.0          # seconds a rate-limited model rests when the provider does not say how long
@@ -25,16 +31,20 @@ GROQ_MAX_TOKENS = 800    # Groq can count this whole allowance against the minut
 
 
 def is_free(base, model):
-    """START_HERE rule 2: free tiers only. On OpenRouter only an ID that ends in :free costs nothing."""
+    """START_HERE rule 2: free tiers only. On OpenRouter only an ID that ends in :free costs nothing. On Gemini only the listed
+    models are free, and only with a key from a Google project without billing, which the code cannot see."""
+    if "googleapis.com" in base:
+        return model in GEMINI_FREE
     return "openrouter.ai" not in base or model.endswith(":free") or model == "openrouter/free"
 
 
 def chain():
-    """[(base_url, model, key)] in the order to try. Entries without a key, and paid OpenRouter models, are left out."""
+    """[(base_url, model, key)] in the order to try. Entries without a key, and models that are not free, are left out."""
     env = os.environ.get
     rows = [m.strip().split("|") for m in env("LLM_CHAIN", "").split(",") if m.count("|") == 2]
     if not rows:
         rows = [[GROQ, m.strip(), "GROQ_API_KEY"] for m in env("GROQ_MODELS", GROQ_MODELS).split(",") if m.strip()]
+        rows += [[GEMINI, m.strip(), "GEMINI_API_KEY"] for m in env("GEMINI_MODELS", GEMINI_MODELS).split(",") if m.strip()]
         rows += [[OPENROUTER, m.strip(), "OPENROUTER_API_KEY"] for m in env("OPENROUTER_MODELS", FREE_MODELS).split(",") if m.strip()]
     out = []
     for base, model, key in rows:
@@ -73,8 +83,12 @@ class Models:
             extra = {"extra_body": {"reasoning": {"effort": "low"}}}
         elif "groq.com" in base and "gpt-oss" in model:
             extra = {"reasoning_effort": "low", "seed": 1}      # the seed makes repeated answers more alike
+        elif "googleapis.com" in base:
+            extra = {"reasoning_effort": "low"}
         ask = self.client(base, key).chat.completions.create
         body = {"model": model, "messages": messages, "temperature": 0, "max_tokens": GROQ_MAX_TOKENS if "groq.com" in base else MAX_TOKENS}
+        if "googleapis.com" in base:
+            del body["temperature"]      # Google advises leaving it at its default for these models
         try:
             return ask(**body, **extra)
         except BadRequestError:
@@ -83,7 +97,8 @@ class Models:
             return ask(**body)
 
     def pick(self, left):
-        """(model to try next, seconds until it is free). `left` is in the order of the chain."""
+        """(model to try next, seconds until it is free). `left` is in the order of the chain. When Groq is at its limit, Gemini is
+        asked at once; only OpenRouter is slow enough to be worth a short wait for one of the others."""
         waits = [(m, self.resting.get(m[1], 0) - time.monotonic()) for m in left]
         ready = next((m for m, w in waits if w <= 0), None)
         if ready and ready[0] != OPENROUTER:

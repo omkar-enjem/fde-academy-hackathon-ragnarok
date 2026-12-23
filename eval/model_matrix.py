@@ -7,7 +7,7 @@ Usage: python eval/model_matrix.py                              16 questions on 
        python eval/model_matrix.py --compare                    the same, plus 2 free Gemini models and the first OpenRouter one
        python eval/model_matrix.py --ids D2 F5 --models qwen    only these questions, only models with this in the name
 
---compare needs GEMINI_API_KEY in app/.env, from a Google project without billing. The assistant itself does not use Gemini.
+--compare needs GEMINI_API_KEY in app/.env, from a Google project without billing.
 """
 import argparse
 import json
@@ -28,36 +28,31 @@ import score  # noqa: E402
 
 TOKENS_A_MINUTE = 7000      # Groq's free limit is 8,000 for each model
 REQUESTS_A_MINUTE = 9       # and 10 requests
-GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/"
-GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.8-flash"
 GEMINI_A_MINUTE = 4         # Google publishes no numbers; users report 5 a minute and 20 a day for Flash, more for Flash-Lite
 AFTER_A_LIMIT = 60          # seconds to wait before the next question when a provider says its limit is reached
 GIVE_UP = 3                 # failures in a row before a model is left alone, so that a wrong key does not use up the day
 
 
 class OneModel(models.Models):
-    """The assistant's own caller, for one model. It adds the Gemini settings and keeps the provider's error text."""
+    """The assistant's own caller, for one model. It keeps the provider's error text."""
     error = ""
 
     def call(self, base, model, key, messages):
         try:
-            if base != GEMINI:
-                return super().call(base, model, key, messages)
-            return self.client(base, key).chat.completions.create(model=model, messages=messages, max_tokens=models.MAX_TOKENS,
-                                                                  reasoning_effort="low")
+            return super().call(base, model, key, messages)
         except Exception as e:
             self.error = " ".join(str(e).replace(key, "[key]").split())[:300]
             raise
 
 
 def rows_to_test(compare, names):
-    rows = [r for r in models.chain() if r[0] != models.OPENROUTER]
+    chain = models.chain()
+    rows = [r for r in chain if r[0] not in (models.GEMINI, models.OPENROUTER)]
     if compare:
-        secret = os.environ.get("GEMINI_API_KEY")
-        if not secret:
-            raise SystemExit("No Gemini key. Add GEMINI_API_KEY to app/.env.")
-        rows += [(GEMINI, m.strip(), secret) for m in os.environ.get("GEMINI_MODELS", GEMINI_MODELS).split(",") if m.strip()]
-        rows += [r for r in models.chain() if r[0] == models.OPENROUTER][:1]
+        gemini = [r for r in chain if r[0] == models.GEMINI]
+        if not gemini:
+            raise SystemExit("No Gemini model to test. Add GEMINI_API_KEY to app/.env.")
+        rows += gemini + [r for r in chain if r[0] == models.OPENROUTER][:1]
     return [r for r in rows if not names or any(n in r[1] for n in names)]
 
 
@@ -86,7 +81,7 @@ def run(row, questions, key, results, say):
         failed = failed + 1 if state == "no reply" else 0
         say(f"{row[1]}: {n + 1}/{len(questions)} {q['id']} {state}" + (f" ({bot.models.error})" if state == "no reply" else ""))
         if n + 1 < len(questions) and failed < GIVE_UP:
-            pause = 60 / (GEMINI_A_MINUTE if row[0] == GEMINI else REQUESTS_A_MINUTE)
+            pause = 60 / (GEMINI_A_MINUTE if row[0] == models.GEMINI else REQUESTS_A_MINUTE)
             if groq:
                 pause = max(pause, results[(q["id"], row[1])]["tokens"] * 60 / TOKENS_A_MINUTE)
             if "429" in last["result"]:
