@@ -10,5 +10,6 @@ venv/
 
 # Local clutter
 *.log
+app/logs/
 .DS_Store
 answers.jsonl

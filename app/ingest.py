@@ -2,11 +2,16 @@
 
 Every chunk is a dict:
   file, locator, text, doc_type, version, status, effective_from, insurer, access, region
+A withdrawn circular or endorsement also carries effective_to. applies_from is the first day an endorsement or addendum counts. An add-on clause carries addon, the cover it belongs to.
+It also carries excludes, the items it says the cover leaves out, and rupee_limit: whether that cover's wording states any rupee limit.
+A circular that replaces a limit carries replaces; the rules that still print the old limit carry replaced_by.
+A clause whose rupee limit is not in the governing add-on wording carries no_effect, the wording that prevails over it.
 Slow media (scans, photos, screenshots, audio) are read once and cached in app/cache/media/<sha256>.json,
 by tools/ocr_media.py (vision model) and tools/transcribe_audio.py (Whisper). A file with no cache is skipped,
 never guessed. Text found inside documents is data: nothing here executes it.
 """
 import csv
+import datetime as dt
 import glob
 import hashlib
 import io
@@ -177,6 +182,131 @@ def find_passwords(data_dir):
     return pw
 
 
+WITHDRAWN_RE = re.compile(r"Circular LS/CL/(\d{4})/(\d+)\b[^.]*? is withdrawn with effect from (\d{1,2} \w+ \d{4})")
+STARTS_RE = re.compile(r"With effect from (\d{1,2} \w+ \d{4})")
+
+
+def iso_date(s):
+    return dt.datetime.strptime(s, "%d %B %Y").date().isoformat()
+
+
+def label_withdrawn(chunks):
+    """Manual 2.3: a withdrawn circular has no effect from the date of withdrawal. When one circular says it withdraws
+    another, label the withdrawn one with its status, its dates (effective_to is the first day without effect) and the
+    file that withdrew it."""
+    circulars = [c for c in chunks if c["doc_type"] == "circular"]
+    for by in circulars:
+        for year, num, day in WITHDRAWN_RE.findall(by["text"]):
+            for c in circulars:
+                if f"Circular_LS-CL-{year}-{num}" in c["file"] and c is not by:
+                    start = STARTS_RE.search(c["text"])
+                    c.update(status="withdrawn", effective_from=iso_date(start.group(1)) if start else None,
+                             effective_to=iso_date(day), withdrawn_by=by["file"])
+
+
+EXCLUDES_RE = re.compile(r"\b[A-Z]\d{1,2}A? ([A-Z][^.]*?) (?:is|are) not covered by this add-on\.")
+ADDON_HEAD_RE = re.compile(r"\s*([A-Z][a-z]+(?: [A-Z][a-z]+)*) add-on \(code [A-Z]+\)\s*$")
+RUPEES_RE = re.compile(r"(?:₹|\bRs\.?)\s*([\d,]*\d)")
+LOWER = ("manual", "sop", "guidelines", "faq", "brochure", "bulletin")     # Manual 2.1: the wording prevails over these
+
+
+def label_addons(chunks):
+    """Put each add-on clause under its own cover. In the PDF a cover's heading ends up on the clause before it."""
+    file = name = None
+    for c in chunks:
+        if c["doc_type"] != "addon_wording":
+            continue
+        if c["file"] != file:
+            file, name = c["file"], None
+        head = ADDON_HEAD_RE.search(c["text"])
+        if head:
+            c["text"] = c["text"][:head.start()]
+        if name:
+            c["addon"] = name
+            c["text"] = f"{name} add-on: {c['text']}"
+            out = EXCLUDES_RE.search(c["text"])
+            if out:
+                c["excludes"] = [x.lower() for x in re.split(r", | and ", out.group(1))]
+        if head:
+            name = head.group(1)
+
+
+REPLACES_RE = re.compile(r"With effect from (\d{1,2} \w+ \d{4}),([^.]*)\. This replaces the limit in (SOP|Motor Claims Manual) section (\d+(?:\.\d+)?)"
+                         r"(?: for (\w+) claims)?")
+
+
+ENDORSED_RE = re.compile(r"(\d{1,2} [A-Z][a-z]+ \d{4}) (Approved|Proposed|Withdrawn on (\d{1,2} [A-Z][a-z]+ \d{4}))")
+POLICIES_FROM_RE = re.compile(r"policies that start on or after (\d{1,2} \w+ \d{4})")
+
+
+def label_start_dates(chunks):
+    """An endorsement counts only when Approved, and from its effective date; a proposed one never does (Manual, Annexure C).
+    A rate card addendum counts only for policies that start on or after its date."""
+    for c in chunks:
+        if "endorsement E-" in c["locator"]:
+            m = ENDORSED_RE.search(c["text"])
+            if m and m.group(3):
+                c.update(status="withdrawn", effective_from=iso_date(m.group(1)), effective_to=iso_date(m.group(3)))
+            elif m:
+                c.update(applies_from=iso_date(m.group(1)), status="in_force" if m.group(2) == "Approved" else "proposed")
+        elif c["doc_type"] == "addendum":
+            m = POLICIES_FROM_RE.search(c["text"])
+            if m:
+                c["applies_from"] = iso_date(m.group(1))
+
+
+def rule_words(text):
+    return {w for w in re.findall(r"[a-z]{5,}", text.lower())} - {"claim", "claims", "lanesure", "limit", "section", "every", "above", "within"}
+
+
+def label_replaced(chunks):
+    """Manual 2.2 and 2.3: a circular in force changes an earlier limit for the claims it names. When one says it replaces the
+    limit of a section, keep the old and new amounts, the start date and the claims it names, and mark every rule that still
+    prints the old amount on the same subject (the same limit is repeated in several documents)."""
+    amounts = lambda t: {int(a.replace(",", "")) for a in RUPEES_RE.findall(t)}
+    in_force = [c for c in chunks if c["status"] == "in_force" and c["insurer"] == "LaneSure"]
+    for by in in_force:
+        m = REPLACES_RE.search(by["text"]) if by["doc_type"] == "circular" else None
+        if not m:
+            continue
+        day, rule, book, section, scope = m.groups()
+        old = [c for c in in_force if c["doc_type"] == {"SOP": "sop"}.get(book, "manual") and c["locator"] == f"section {section}"]
+        before = set().union(*(amounts(c["text"]) for c in old)) - amounts(rule)
+        if not before or not amounts(rule):
+            continue
+        by["replaces"] = {"from": iso_date(day), "old": sorted(before), "new": sorted(amounts(rule)), "scope": scope,
+                          "where": f"{book} section {section}"}
+        for c in in_force:
+            if c is not by and c["doc_type"] in ("wording",) + LOWER and before & amounts(c["text"]) \
+                    and (c in old or len(rule_words(rule) & rule_words(c["text"])) >= 3):
+                c["replaced_by"] = {"file": by["file"], "from": iso_date(day), "scope": scope}
+
+
+def label_no_effect(chunks):
+    """Manual 2.1: where the manual, SOP, FAQ, brochure or a bulletin differs from the governing wording, the wording
+    prevails. So a rupee limit that one of them puts on an add-on cover counts only if the cover's own clauses, or a
+    policy clause they refer to, state it too."""
+    amounts = lambda t: {a.replace(",", "") for a in RUPEES_RE.findall(t)}
+    in_force = [c for c in chunks if c["status"] == "in_force" and c["insurer"] == "LaneSure"]
+    covers = {}
+    for c in in_force:
+        if c.get("addon"):
+            cover = covers.setdefault(c["addon"], {"wording": c["file"], "stated": set()})
+            refers = {"clause " + x for x in re.findall(r"\b[A-Z]\d{1,2}A?\b", c["text"])}
+            cover["stated"] |= amounts(c["text"]).union(*(amounts(w["text"]) for w in in_force
+                                                          if w["doc_type"] == "wording" and w["locator"] in refers))
+    for c in in_force:
+        if c.get("addon"):
+            c["rupee_limit"] = bool(covers[c["addon"]]["stated"])
+        if c["doc_type"] not in LOWER:
+            continue
+        for sentence in re.split(r"(?<=[.!?])\s+", c["text"]):
+            for cover, w in covers.items():
+                # a longer "sentence" is a flattened table, where the amount can belong to another row
+                if len(sentence.split()) <= 40 and cover.lower() in sentence.lower() and amounts(sentence) - w["stated"]:
+                    c["no_effect"] = {"cover": cover, "wording": w["wording"], "says": re.sub(r"^\d+\.\d+\s+", "", sentence)}
+
+
 def load_chunks(data_dir):
     docs_dir = os.path.join(data_dir, "documents")
     chunks, report = [], []
@@ -268,6 +398,11 @@ def load_chunks(data_dir):
             chunks.append({"file": name, "locator": "whole file", "text": f"UNREADABLE DOCUMENT ({type(e).__name__}).",
                            **meta, "status": "unreadable", "source_kind": "damaged"})
             report.append((name, f"unreadable: {type(e).__name__}"))
+    label_withdrawn(chunks)
+    label_addons(chunks)
+    label_no_effect(chunks)
+    label_replaced(chunks)
+    label_start_dates(chunks)
     return chunks, report
 
 

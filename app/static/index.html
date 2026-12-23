@@ -180,7 +180,12 @@ const NEXT = {
   r: "This isn't available to your role. If you need it, contact the claims desk or your Claims Manager.",
 };
 const history = [];
-function renderAnswer(text) {
+function renderAnswer(full) {
+  // data warnings stay visible, outside "Show working"
+  const [text, ...warn] = full.split("\n\nData warning: ");
+  return renderText(text) + warn.map(w => `<div class="next y"><b>⚠ Data warning:</b> ${esc(w)}</div>`).join("");
+}
+function renderText(text) {
   const parts = text.split(/(?<=[.:])\s+(?=[A-Z₹])/);
   const head = parts[0], rest = text.slice(head.length).trim();
   if (!rest) return `<div class="answer">${esc(head)}</div>`;
@@ -209,7 +214,7 @@ async function ask() {
       body: JSON.stringify({ question, user: { id: $("uid").value.trim(), role }, conversation_id: conv }) })).json();
     const nf = String(r.value).toLowerCase() === "not_found";
     const [cls, label] = r.refused ? ["r", "⦸ Declined"] : nf ? ["y", "? Not in the documents"] : ["g", "✓ Answered"];
-    const val = (r.value !== null && r.value !== undefined && r.value !== "" && !nf && !r.refused) ? `<div class="value">${fmtValue(r.value)}</div>` : "";
+    const val = (r.value !== null && r.value !== undefined && r.value !== "" && !nf && !r.refused) ? `<div class="value">${/^\d+ (claims?|of your own claims)\b/.test(r.answer) ? r.value : fmtValue(r.value)}</div>` : "";
     $("result").innerHTML = `
       <div class="res-top"><span class="badge ${cls}">${label}</span><span class="muted">${esc(role.replace("_", " "))} · ${esc($("uid").value)}</span></div>
       ${val}

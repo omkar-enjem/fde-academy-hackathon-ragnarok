@@ -2,7 +2,7 @@
 
 Run (from the repository folder):
        pip install -r app/requirements.txt
-       cp app/.env.example app/.env        then paste OPENROUTER_API_KEY into app/.env
+       cp app/.env.example app/.env        then paste at least one free key into app/.env
        python app/app.py
 Test:  python tools/runner.py --url http://127.0.0.1:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl
        python tools/score.py --scorecard SCORECARD.md
@@ -40,11 +40,14 @@ def _fingerprint(d):
         for f in sorted(files):
             p = os.path.join(root, f)
             h.update(f"{os.path.relpath(p, d)}|{os.path.getsize(p)}".encode())
+    with open(ingest.__file__, "rb") as f:     # a change to the loader or its labels also rebuilds the index
+        h.update(f.read().replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
 
 def _load():
-    """Index the documents. A prebuilt index is used only if it was built from exactly these files (names and sizes)."""
+    """Index the documents. A prebuilt index is used only if it was built from exactly these files (names and sizes)
+    by this version of the loader."""
     import pickle
     cache = os.path.join(HERE, "cache", "index.pkl")
     fp = _fingerprint(DATA_DIR)
@@ -66,6 +69,7 @@ def _load():
 CHUNKS, REPORT = _load()
 ASSISTANT = agent.Assistant(CHUNKS, os.path.join(DATA_DIR, "database", "lanesure_claims.db"))
 print(f"indexed {len(CHUNKS)} chunks from {len(REPORT)} files in {time.time() - _t:.1f}s")
+print("AI models, in order: " + (", ".join(m for _, m, _ in agent.models.chain()) or "none (add a free key to app/.env)"))
 
 app = FastAPI(title="LaneSure claims desk assistant")
 
@@ -95,7 +99,7 @@ class Question(BaseModel):
 @app.post("/ask")
 def ask(q: Question):
     try:
-        return ASSISTANT.ask(q.question, {"id": q.user.id, "role": q.user.role}, q.conversation_id)
+        return ASSISTANT.ask(q.question, {"id": q.user.id, "role": q.user.role}, q.conversation_id, log=True)
     except Exception as e:  # never return a 500 to the caller
         return {"answer": f"Sorry, I couldn't answer that ({type(e).__name__}).", "value": None, "sources": [], "refused": False}
 

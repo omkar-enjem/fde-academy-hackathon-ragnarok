@@ -86,12 +86,19 @@ class DB:
     def cities(self):
         return [r["loss_city"] for r in self.q("SELECT DISTINCT loss_city FROM claims")]
 
-    def count(self, status=None, city=None):
-        sql, args = "SELECT COUNT(*) AS n FROM claims WHERE 1=1", []
-        if status:
-            sql += " AND status=?"; args.append(status)
+    DATE_COLUMNS = {"settled": "y.paid_on", "reported": "c.intimation_date", "loss": "c.loss_date", "updated": "c.last_updated"}
+
+    def count(self, statuses=(), city=None, customer_id=None, date_of=None, start=None, end=None):
+        sql, args = ("SELECT COUNT(DISTINCT c.claim_no) AS n FROM claims c JOIN policies p USING(policy_no)"
+                     " LEFT JOIN payments y ON y.claim_no = c.claim_no WHERE 1=1"), []
+        if statuses:
+            sql += f" AND c.status IN ({','.join('?' * len(statuses))})"; args += statuses
         if city:
-            sql += " AND loss_city=?"; args.append(city)
+            sql += " AND c.loss_city=?"; args.append(city)
+        if customer_id:
+            sql += " AND p.customer_id=?"; args.append(customer_id)
+        if date_of:
+            sql += f" AND {self.DATE_COLUMNS[date_of]} BETWEEN ? AND ?"; args += [start.isoformat(), end.isoformat()]
         return self.q(sql, tuple(args))[0]["n"]
 
     def policy_year_claims(self, policy_no):
@@ -213,7 +220,7 @@ class Rules:
         limit = money(re.search(r"exceeds ₹([\d,]+)", sop).group(1)); src = "04_Claims_Desk_SOP.docx, section 4"
         events = []
         for c in self.chunks:
-            if c["doc_type"] != "circular" or c["status"] != "in_force":
+            if c["doc_type"] != "circular" or c["status"] not in ("in_force", "withdrawn"):
                 continue
             t = c["text"]
             num = re.search(r"Circular LS/CL/(\d{4})/(\d+)", t)
@@ -277,6 +284,36 @@ def completed_months(start, end):
     if end.day < start.day:
         m -= 1
     return m
+
+
+REGISTER_DATE = dt.date(2026, 11, 1)     # the network register is a snapshot of this day; earlier status is unknown
+
+
+def data_warnings(db, rules, claim_no):
+    """Records on a claim that break a rule. They are reported for a person to check: no amount or status changes.
+    Returns (kind, text, source) for each one found."""
+    c = db.claim(claim_no)
+    if not c:
+        return []
+    out = []
+    reg, start = dt.date.fromisoformat(c["registration_date"]), dt.date.fromisoformat(c["start_date"])
+    months = (start.year - reg.year) * 12 + start.month - reg.month
+    if "ZD" in (c["addons"] or "").split(",") and (months, start.day) > (60, reg.day):
+        out.append(("nil_dep_age", f"this policy has Nil Depreciation, but the car was more than 5 years old when the policy started "
+                    f"(registered {fmt_date(reg)}, policy started {fmt_date(start)}). Clause N4 does not allow that. "
+                    "Any payable amount is left as calculated; a person should check it.", "03_Addon_Covers_Wording.pdf, clause N4"))
+    reported = dt.date.fromisoformat(c["intimation_date"])
+    if c["mode"] == "cashless" and reported >= REGISTER_DATE:
+        state, srcs, _ = rules.garage_status(c["garage_id"], reported)
+        if state is False:
+            out.append(("garage_not_cashless", f"this claim is marked cashless, but garage {c['garage_id']} was not in the cashless network on "
+                        f"{fmt_date(reported)}, when the claim was reported.", srcs[0]))
+    for s in db.survey(claim_no):
+        day = dt.date.fromisoformat(s["survey_date"])
+        if day > TODAY:
+            out.append(("future_survey", f"the survey is dated {fmt_date(day)}, which is after today ({fmt_date(TODAY)}). "
+                        "The date looks wrong.", "database: surveys"))
+    return out
 
 
 def payable(db, rules, claim_no):
