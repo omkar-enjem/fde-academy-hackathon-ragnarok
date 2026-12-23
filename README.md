@@ -85,8 +85,9 @@ Without a key, `python eval/test_all_53.py` checks all 53 questions with a stand
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, live URL, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points, plus voice. Measured before the changes of 22 and 23 December; the current version is still to be scored live |
+| RAGnarök scenarios, live URL, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points with the current version, 23 December. Voice (D9) is not in these points; it belongs to the video |
 | Same scenarios, current version on a laptop, 23 December | **110 of 110** in one run. Runs of earlier versions on 22 December gave 105 to 110, because free models word 16 of the 53 answers |
+| Answer time, live run | AI answers: middle 2.5 s, average 2.4 s, slowest 5.0 s. All other answers: about 0.3 s, internet trip included |
 | Answer time, same laptop run | AI answers: middle 0.66 s, average 1.1 s, slowest 3.6 s. Database, calculator and rule answers: middle 0.01 s |
 | Our own tests in `eval/` | retrieval recall@5 85%, recall@1 70% on 20 labelled questions (`python eval/recall.py`) |
 

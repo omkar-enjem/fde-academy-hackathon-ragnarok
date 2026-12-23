@@ -233,8 +233,8 @@ A small web page at `/` uses the browser's Web Speech API to turn speech into th
 
 ## 12. What omkar provides
 
-1. `OPENROUTER_API_KEY`, `GROQ_API_KEY` and `GEMINI_API_KEY` in `app/.env` locally (done), and all three as environment variables in the Vercel project (`GROQ_API_KEY` and `GEMINI_API_KEY` still to be added). The Gemini key must come from a Google project without billing.
-2. A GitHub repository and a Vercel account for deployment (step 5).
+1. `OPENROUTER_API_KEY`, `GROQ_API_KEY` and `GEMINI_API_KEY` in `app/.env` locally, and all three as environment variables in the Vercel project (done, 23 December). The Gemini key must come from a Google project without billing.
+2. A GitHub repository and a Vercel account for deployment (done; the live site runs the current version since 23 December).
 
 ## 13. Ideal stack vs our choice (trade-offs and future scope) [FDE proposal]
 
