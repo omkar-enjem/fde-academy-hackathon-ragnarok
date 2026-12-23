@@ -10,6 +10,8 @@ A claims-desk assistant for LaneSure's customers, claims executives and claims m
 | Video walkthrough | [link] |
 | Team | omkar |
 
+**On this page:** [What it does](#what-it-does) · [How it works](#how-it-works) · [Inside the RAG](#inside-the-rag-stage-by-stage) · [Run it](#run-it-on-your-laptop) · [Results](#results) · [Key moments](#key-moments-from-the-build) · [Future enhancements](#what-comes-next)
+
 ## What it does
 
 - **Works out payable amounts exactly, from the clauses.** "Work out the payable amount on claim CL-26-0004802" gives ₹35,970 with the working: governing wording chosen by the policy start date (clause A2), Schedule A depreciation by completed months, Nil Depreciation by the claim's position in the policy year (N3), the consumables cap (C4A), the total-loss test (C7) before deductibles, and the C8 order. The model never does the arithmetic.
@@ -50,11 +52,24 @@ This is done before anyone asks a question.
 
 ![Stage 1: ingestion, chunking, labels, search index. The policy PDF becomes clause E2 with its labels, one of 722 chunks from 107 files](docs/rag_1.png)
 
+| Step | What happens in the example |
+|---|---|
+| 1 Ingestion | The policy file `15_Policy_Wording_Private_Car_v5.pdf` is read as plain text |
+| 2 Chunking | The text is cut at each clause number. One piece is clause E2: "Loss or damage while the driver is under the influence of alcohol or drugs." |
+| 3 Labels | Clause E2 is marked: policy wording v5, in force, from 15 December 2026, everyone may see it |
+| 4 Search index | It is kept with all the others: 722 chunks from 107 files |
+
 ### Stage 2. Is it allowed, and does it need the documents?
 
 Only questions about a rule go on to the search. The others are declined, or answered by code without AI.
 
 ![Stage 2: access, router, saved answers. The drunk-driving question is allowed, needs the documents, and has not been asked before](docs/rag_2.png)
+
+| Step | What happens in the example | Otherwise |
+|---|---|---|
+| 5 Access | Allowed. It names nobody else's claim, and does not ask to approve or change one | A polite refusal, with the reason |
+| 6 Router | It asks about a rule, so the documents are searched | A claim, a count or a garage: code reads the database or the records, without AI |
+| Saved answers | This customer has not asked it before, so the search starts | The saved answer is shown at once |
 
 ### Stage 3. Find the right clauses
 
@@ -62,11 +77,31 @@ The customer says "drunk", but the policy never prints that word. Step 7b adds t
 
 ![Stage 3: allowed rules, everyday words, word search, weight, linked clauses. Clause E2 comes first with 27.3; the next clause has 12.4](docs/rag_3.png)
 
+| Step | What happens in the example |
+|---|---|
+| 7a Allowed rules | 661 of the 722 chunks are in force on the date and open to a customer |
+| 7b Everyday words | "drunk" adds "influence", "alcohol" and "driver" |
+| 7c Word search | BM25 scores every chunk by the words it shares. Clause E2 gets 21.0, the highest |
+| 8a Weight | Policy wording counts 1.3 times, so 21.0 becomes 27.3. The next clause has 12.4. The best 10 are kept |
+| 8b Linked clauses | The neighbour, clause E3, is added from three versions of the policy. 13 chunks go to the AI |
+
+Without step 7b, clause E2 was only number 19, and a clause about the no claim bonus came first.
+
 ### Stage 4. Write the answer and check it
 
 The AI sees only the 13 chunks that were found. It does not choose the file names: the code adds the sources.
 
 ![Stage 4: build the message, free AI model, check the reply, name the sources, final check. The answer is no, from clause E2](docs/rag_4.png)
+
+| Step | What happens in the example |
+|---|---|
+| 9a Build the message | The question, the rules for answering and the 13 chunks go into one message |
+| 9b Free AI model | Groq is asked first, then Gemini, then OpenRouter. The reply has the answer, a short value, and the numbers of the chunks it used |
+| 9c Check the reply | It is complete and uses no replaced limit, so it is accepted |
+| 9d Name the sources | The code turns the chunk numbers into 3 sources. The first is `15_Policy_Wording_Private_Car_v5.pdf` |
+| 10 Final check | There is no phone number, email or ID number to hide |
+
+**The answer: no.** The live site says: *No, your claim will not be paid because the policy excludes "Loss or damage while the driver is under the influence of alcohol or drugs." as stated in clause E2.*
 
 If no AI model replies within 45 seconds, the best clause is shown as it is printed. The answer above is from the live site ([screenshot](#key-moments-from-the-build)). The scores come from running the same search code on the same files, on 23 December 2026.
 
@@ -144,9 +179,23 @@ The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md]
 
 ## What comes next
 
-Everything marked "Planned" here is an idea for later. None of it is built, and the hackathon does not ask for it. Each plan answers a limit the app has today.
+These are the future enhancements. Everything marked "Planned" is an idea for later. None of it is built, and the hackathon does not ask for it. Each plan answers a limit the app has today.
 
 ![Today and planned for ten parts. Around the assistant: ways to ask, sign-in and limits, memory, testing and watching. Inside the RAG: ingestion, chunks and labels, retrieval, ranking, AI writing, answer checks](docs/future_architecture.png)
+
+| Part | Today | Planned, not built |
+|---|---|---|
+| Ways to ask | Web page, by typing or by voice, and `POST /ask` for other programs | WhatsApp and phone calls, with the same rules and checks |
+| Sign-in | A demo username and password on the web page. `/ask` trusts the role it is sent | Company sign-in (SSO) for staff, a one-time code (OTP) for customers |
+| Limits | No limit on use | Limits per user and per IP address, and abuse checks |
+| Memory | Up to 500 AI answers and the last claim, in the running app. No expiry time; lost at a restart | A shared cache and a conversation store, both with an expiry time (TTL) |
+| Testing and watching it run | 20 search questions, run by hand. A script prints a report of the AI answers | A larger test on every change, a dashboard with alerts, and an audit log |
+| RAG 1: ingestion | Each file type has its own reader. A new scan or recording needs a manual step | New scans are read automatically, and a person checks unclear pages |
+| RAG 2, 3: chunks and labels | One rule per chunk. Any changed file rebuilds the whole index | Rebuild only the files that changed. A person approves new labels |
+| RAG 7: retrieval | Keywords and a table of everyday words. The right clause reached the AI for 34 of 40 new wordings | Search by meaning as well, if a larger test shows that it helps. A small model did not, reliably |
+| RAG 8: ranking | Fixed weights by type of document | A reranking model, kept only if it beats the fixed weights |
+| RAG 9: AI writes | Free models take turns, with backups. If none replies, the clause is quoted | A model with a guaranteed limit for real customers, with the free ones as backup |
+| RAG 9, 10: answer checks | Replaced limits are caught, and sources are always real. Not every number is compared with its source | Compare every number and clause with its source, and do not show one without a match |
 
 The order we would build them in, and the reasons, are in [docs/04_Architecture.md, section 14](docs/04_Architecture.md#14-what-comes-next-planned-not-built).
 
