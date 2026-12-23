@@ -12,7 +12,8 @@ All runs use the official runner and scorer (`tools/runner.py`, `tools/score.py`
 | 22 December | laptop | the same version again | 110 of 110 | none |
 | 22 December | laptop | replaced limits and reply check added | 106 of 110 | D2, F5 |
 | 22 December, 7:39 PM India time | laptop | after the cross-check of all 53 | 110 of 110 | none |
-| 23 December, 7:36 AM India time | laptop | Gemini added after Groq, before the word table | **110 of 110** | none |
+| 23 December, 7:36 AM India time | laptop | Gemini added after Groq, before the word table | 110 of 110 | none |
+| 23 December, about 8:20 AM India time | laptop | current version, table of everyday words added | **110 of 110** | none |
 
 The current version is not on the live site yet, so SCORECARD.md still shows the first version.
 
@@ -46,7 +47,7 @@ The audio miss is expected: the recording is used by a deterministic handler (co
 
 - The first row is the fair test, and its gain is modest; a few questions can be chance. The final set flatters the table, because its author also wrote the table. `python eval/everyday.py` repeats the final set and the two sets the table was built on; the independent run is on the branch `try-hybrid-search`.
 - Tried and left out: a small embedding model (top 5 rose from 9 to 15 of 40 on one everyday set, stayed at 11 of 24 on a fresh one, and fell from 3 to 1 of 14 in Hinglish), and rewording by a free AI model (31 of 40 in the top 5 and 33 in what the AI reads on the independent questions, for 0.4 s and one more Groq request).
-- These numbers are about search, not final answers. The 53 scenario questions have not been run with real AI models since this change.
+- These numbers are about search, not final answers. The 53 scenario questions were run once with real AI models after this change: 110 of 110, as before it.
 
 ## Your own tests
 
@@ -103,6 +104,7 @@ So the order is Groq, then Gemini (`gemini-3.5-flash-lite`), then OpenRouter. Th
 - All 53 questions without a key: `python eval/test_all_53.py`. The 37 that need no AI are scored with the official key and all pass. For the 16 AI questions, a stand-in model gives the right content in many careless forms (13 or so ways to write the short answer, and any single excerpt as the only source), and the official scorer must still accept the result. It cannot show whether a real model reads the clause correctly.
 - Local run after that cross-check (22 December 2026, 7:39 PM India time): 110 of 110, D2 and F5 included. All 16 AI answers came from free Groq models (6 gpt-oss-120b, 5 qwen3.8-27b, 5 gpt-oss-20b). Middle time 0.88 s, average 2.3 s; 12 of 16 took 1.2 s or less, and the slowest 9.8 s. The slow ones came with Groq's per-minute limit, which turned away 10 tries. This is one run on one computer; the live site has not been scored with this version.
 - Local run with Gemini in the order (23 December 2026, 7:36 AM India time): 110 of 110, all 53 questions in 22 s. Groq answered 13 of the 16 AI questions (4 gpt-oss-120b, 4 qwen3.8-27b, 5 gpt-oss-20b). Gemini answered the last three, F5, F6 and F7, when Groq was at its limit. OpenRouter was not needed. Middle time 0.76 s, average 1.3 s, slowest 4.3 s; Groq turned away 6 tries. This is one run on one computer; the live site has not been scored with this version.
+- Local run with the table of everyday words (23 December 2026, about 8:20 AM India time): 110 of 110, all 53 questions in 20 s. Groq answered 13 of the 16 AI questions (4 gpt-oss-120b, 4 qwen3.8-27b, 5 gpt-oss-20b) and Gemini the last three, F5, F6 and F7. OpenRouter was not needed. Middle time 0.66 s, average 1.1 s, slowest 3.6 s; Groq turned away 4 tries. The table was not made for speed, so the small difference from the run before is probably chance. This is one run on one computer; the live site has not been scored with this version.
 - Questions asked one at a time on the same laptop, as a person would: two reworded document questions took 0.9 s and 1.0 s, both on gpt-oss-120b at the first try, and a repeated question took 0.01 s from the saved answers. Three reworded questions (the most Engine Protect pays, a tyre with Nil Depreciation, a collision claim from pictures) were all answered correctly.
 - The questions land on different models in each run, so one run can miss a weak model. `python eval/model_matrix.py` asks all 16 AI questions on each model separately; the results of 23 December are in the table above, with no miss on the five models that replied.
 - Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run.
