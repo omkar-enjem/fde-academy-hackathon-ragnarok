@@ -84,9 +84,9 @@ Without a key, `python eval/test_all_53.py` checks all 53 questions with a stand
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, live URL, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points, plus voice. Measured before the 22 December changes; the current version is still to be scored live |
-| Same scenarios, current version on a laptop, 22 December | **110 of 110** in one run. Earlier runs the same day gave 105 to 110, because free models word 16 of the 53 answers |
-| Answer time, same laptop run | AI answers: middle 0.88 s, slowest 9.8 s. Database, calculator and rule answers: middle 0.01 s |
+| RAGnarök scenarios, live URL, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points, plus voice. Measured before the changes of 22 and 23 December; the current version is still to be scored live |
+| Same scenarios, current version on a laptop, 23 December | **110 of 110** in one run. Runs of earlier versions on 22 December gave 105 to 110, because free models word 16 of the 53 answers |
+| Answer time, same laptop run | AI answers: middle 0.76 s, average 1.3 s, slowest 4.3 s. Database, calculator and rule answers: middle 0.01 s |
 | Our own tests in `eval/` | retrieval recall@5 85%, recall@1 60% on 20 labelled questions (`python eval/recall.py`) |
 
 The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the key decisions in [DECISIONS.md](DECISIONS.md). Step documents: [stakeholder map](docs/01_Stakeholder_Map.md), [problem statement](docs/02_Problem_Statement_PDU.md), [RAPID](docs/03_RAPID.md), [architecture](docs/04_Architecture.md).

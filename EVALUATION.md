@@ -11,7 +11,8 @@ All runs use the official runner and scorer (`tools/runner.py`, `tools/score.py`
 | 22 December | laptop | three Groq models | 105 of 110 | F2, F7 |
 | 22 December | laptop | the same version again | 110 of 110 | none |
 | 22 December | laptop | replaced limits and reply check added | 106 of 110 | D2, F5 |
-| 22 December, 7:39 PM India time | laptop | current version, after the cross-check of all 53 | **110 of 110** | none |
+| 22 December, 7:39 PM India time | laptop | after the cross-check of all 53 | 110 of 110 | none |
+| 23 December, 7:36 AM India time | laptop | current version, Gemini added after Groq | **110 of 110** | none |
 
 The current version is not on the live site yet, so SCORECARD.md still shows the first version.
 
@@ -61,7 +62,8 @@ Speed, measured separately on 22 December, on one laptop:
 
 | What changed | Average time of the 16 AI answers before | After | Kept? |
 |---|---|---|---|
-| Three Groq models taking turns, instead of one Groq model backed by OpenRouter | 8.6 s | 2.4 s (2.3 s in the current version) | Yes |
+| Three Groq models taking turns, instead of one Groq model backed by OpenRouter | 8.6 s | 2.4 s (2.3 s in the last run without Gemini) | Yes |
+| Gemini asked when Groq is at its limit, instead of waiting for Groq (23 December, one run each) | 2.3 s | 1.3 s | Yes |
 
 **Models compared, 23 December 2026, one laptop:** `python eval/model_matrix.py --compare` asked each model the same 16 AI questions and scored them with the official key.
 
@@ -74,7 +76,7 @@ Speed, measured separately on 22 December, on one laptop:
 | Gemini | gemini-3.8-flash | no reply to the 3 questions asked | - | - | - |
 | OpenRouter | nemotron-3.5-super-vl:free | 16 of 16 | 10.3 s | 11.8 s | 25.4 s |
 
-So the order is Groq, then Gemini (`gemini-3.5-flash-lite`), then OpenRouter. The test spaces the questions out to stay inside the free limits, so it shows each model's own speed, not a busy full run. It is one run. `gemini-3.8-flash` was stopped after three failures and is not used. A full 53-question run with Gemini in the order has not been done yet.
+So the order is Groq, then Gemini (`gemini-3.5-flash-lite`), then OpenRouter. The test spaces the questions out to stay inside the free limits, so it shows each model's own speed, not a busy full run. It is one run. `gemini-3.8-flash` was stopped after three failures and is not used. The full 53-question run with this order is described below.
 
 ## Anything else you measured
 
@@ -88,6 +90,7 @@ So the order is Groq, then Gemini (`gemini-3.5-flash-lite`), then OpenRouter. Th
 - A second local run that evening scored 110 of 110, with AI answers in 0.5 to 10.7 s (average 2.2 s). Its token counts and model order match the version before the two fixes, so it shows how much the score can move between runs, not that the fixes work.
 - All 53 questions without a key: `python eval/test_all_53.py`. The 37 that need no AI are scored with the official key and all pass. For the 16 AI questions, a stand-in model gives the right content in many careless forms (13 or so ways to write the short answer, and any single excerpt as the only source), and the official scorer must still accept the result. It cannot show whether a real model reads the clause correctly.
 - Local run after that cross-check (22 December 2026, 7:39 PM India time): 110 of 110, D2 and F5 included. All 16 AI answers came from free Groq models (6 gpt-oss-120b, 5 qwen3.8-27b, 5 gpt-oss-20b). Middle time 0.88 s, average 2.3 s; 12 of 16 took 1.2 s or less, and the slowest 9.8 s. The slow ones came with Groq's per-minute limit, which turned away 10 tries. This is one run on one computer; the live site has not been scored with this version.
+- Local run with Gemini in the order (23 December 2026, 7:36 AM India time): 110 of 110, all 53 questions in 22 s. Groq answered 13 of the 16 AI questions (4 gpt-oss-120b, 4 qwen3.8-27b, 5 gpt-oss-20b). Gemini answered the last three, F5, F6 and F7, when Groq was at its limit. OpenRouter was not needed. Middle time 0.76 s, average 1.3 s, slowest 4.3 s; Groq turned away 6 tries. This is one run on one computer; the live site has not been scored with this version.
 - Questions asked one at a time on the same laptop, as a person would: two reworded document questions took 0.9 s and 1.0 s, both on gpt-oss-120b at the first try, and a repeated question took 0.01 s from the saved answers. Three reworded questions (the most Engine Protect pays, a tyre with Nil Depreciation, a collision claim from pictures) were all answered correctly.
 - The questions land on different models in each run, so one run can miss a weak model. `python eval/model_matrix.py` asks all 16 AI questions on each model separately; the results of 23 December are in the table above, with no miss on the five models that replied.
 - Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run.

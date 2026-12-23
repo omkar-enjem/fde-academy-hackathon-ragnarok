@@ -1,6 +1,6 @@
 # Architecture: LaneSure claims desk assistant
 
-Designed 19 December 2026, brought in line with the code on 22 December 2026. Sections 2 to 11 describe what is built. Section 13 compares it with an ideal version. The requirements and limits carry a source.
+Designed 19 December 2026, brought in line with the code on 23 December 2026. Sections 2 to 11 describe what is built. Section 13 compares it with an ideal version. The requirements and limits carry a source.
 
 ## 1. Requirements the design must meet (sourced)
 
