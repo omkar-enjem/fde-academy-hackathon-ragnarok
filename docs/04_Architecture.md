@@ -43,7 +43,8 @@ flowchart TB
     RT -->|"garage status, scan,<br/>chat or call: no AI"| FI["Records in files,<br/>read by fixed code<br/><b>12 of 53</b>"]
     RT -->|"a rule in the documents<br/><b>16 of 53</b>"| SV{Has the same person<br/>asked this before?}
     SV -->|"yes: no search, no AI"| OLD[Reuse the saved answer]
-    SV -->|no| RET["Search the index<br/>for the clauses that fit"]
+    SV -->|no| WT["Add the documents' words for<br/>everyday words, such as<br/>drunk = influence of alcohol"]
+    WT --> RET["Search the index<br/>for the clauses that fit"]
     RET --> W["One free AI model writes the answer<br/>from those clauses (picture 2c)"]
     DB --> M[Final check: hide phone numbers,<br/>emails and ID numbers]
     FI --> M
@@ -140,17 +141,18 @@ Authority is not a separate field. It follows from `doc_type`: wording and add-o
 ## 5. Retrieval
 
 1. **Filter first** on metadata: insurer is LaneSure, access allowed for the role, and in force on the date in the question (or 18 December 2026, the scenario date). Drafts, proposals, withdrawn rules and rules that have not started are left out, as are limits marked `no_effect`. Proposed or withdrawn endorsements and the 2027 rate card come back only when the question is about them. A question about the "current wording" sees only the newest version.
-2. **BM25** keyword search on clause chunks (`rank_bm25`), with word stemming and a small domain synonym list (for example "RC book" = registration certificate, "Nil Dep" = Zero Depreciation, Hinglish "kitna" = how much). A table of everyday words (`app/words.py`) adds the printed word next to the spoken one, such as "influence alcohol" for "drunk".
-3. **Weight by authority**: each score is multiplied by its document type, from 1.3 for the wording down to 0.6 for the FAQ and 0.5 for the brochure. The best 10 are kept.
-4. **Follow references**, up to 20 excerpts in all:
+2. **Add the documents' words.** People say "drunk"; the policy prints "influence of alcohol". A small table (`app/words.py`) adds the printed words next to the everyday ones, in English and Hinglish, and drops filler words such as "please". It is a fixed list: no AI and no wait. It changes the search only; the AI still sees the question as it was asked.
+3. **BM25** keyword search on clause chunks (`rank_bm25`), with word stemming and a small domain synonym list (for example "RC book" = registration certificate, "Nil Dep" = Zero Depreciation, Hinglish "kitna" = how much).
+4. **Weight by authority**: each score is multiplied by its document type, from 1.3 for the wording down to 0.6 for the FAQ and 0.5 for the brochure. The best 10 are kept.
+5. **Follow references**, up to 20 excerpts in all:
    - a manual section brings the endorsements that amend it, so E-07 is seen next to section 7.3
    - a defined term, such as "Metro City", brings its definition
    - an add-on among the best three brings all its clauses, so "there is no cap" can be checked
    - the best three bring the clauses before and after them
-5. **Mark what is settled**: an excerpt that still prints a replaced limit says so, and the model is told which circular, endorsement or add-on clause decides.
-6. **Measure**: recall@1 and recall@5 on 20 questions of our own in `eval/`, each tagged with its deciding file and clause (EVALUATION.md). Following references raised recall@5 from 75% to 85%.
+6. **Mark what is settled**: an excerpt that still prints a replaced limit says so, and the model is told which circular, endorsement or add-on clause decides.
+7. **Measure**: recall@1 and recall@5 on 20 questions of our own in `eval/`, each tagged with its deciding file and clause (EVALUATION.md). Following references raised recall@5 from 75% to 85%.
 
-No embeddings are used (Decision 2). They are the first thing to add if questions with very different words start to miss.
+No embeddings are used. They were tried on 23 December, and the gain did not repeat on fresh questions (Decision 2, EVALUATION.md).
 
 ## 6. Database access and deterministic tools
 
@@ -239,7 +241,7 @@ A small web page at `/` uses the browser's Web Speech API to turn speech into th
 | Layer | Ideal stack (no time limit) | Our choice | What we give up |
 |---|---|---|---|
 | Orchestration | LangGraph agent graph | LangGraph StateGraph (built, as requested) | — |
-| Retrieval | BM25 + embeddings (BGE / E5), reciprocal rank fusion | BM25 + metadata filters + synonym list | Matching on meaning for unseen wording |
+| Retrieval | BM25 + embeddings (BGE / E5), reciprocal rank fusion | BM25 + metadata filters + table of everyday words | Matching on meaning for unseen wording |
 | Vector store | Qdrant / Chroma / pgvector | None | Scale to large data rooms |
 | Reranking | Cross-encoder (bge-reranker) or Cohere Rerank | Rule-based rank (wording > FAQ, newer circular > older, in force only) | Finer ordering |
 | Chunking | Layout-aware parser (Unstructured / Docling) | Regex split on clause and section IDs | Robustness on new layouts |

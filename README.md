@@ -33,7 +33,8 @@ flowchart TB
     RT -->|"garage status, scan,<br/>chat or call: no AI"| FI["Records in files,<br/>read by fixed code<br/><b>12 of 53</b>"]
     RT -->|"a rule in the documents<br/><b>16 of 53</b>"| SV{Has the same person<br/>asked this before?}
     SV -->|"yes: no search, no AI"| OLD[Reuse the saved answer]
-    SV -->|no| RET["Search the labelled clauses"]
+    SV -->|no| WT["Add the documents' words for<br/>everyday words, such as<br/>drunk = influence of alcohol"]
+    WT --> RET["Search the labelled clauses"]
     RET --> GQ["<b>Groq</b> writes the answer<br/>(3 free models, one at a time)"]
     GQ -->|"all at their free limit,<br/>failed or slow"| GM["<b>Gemini</b> writes it<br/>(1 free model)"]
     GM -->|"at its free limit,<br/>failed or slow"| OR["<b>OpenRouter</b> writes it<br/>(free backup models)"]
@@ -85,9 +86,9 @@ Without a key, `python eval/test_all_53.py` checks all 53 questions with a stand
 | Test | Result |
 |---|---|
 | RAGnarök scenarios, live URL, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points, plus voice. Measured before the changes of 22 and 23 December; the current version is still to be scored live |
-| Same scenarios, current version on a laptop, 23 December | **110 of 110** in one run. Runs of earlier versions on 22 December gave 105 to 110, because free models word 16 of the 53 answers |
+| Same scenarios on a laptop, 23 December, just before the table of everyday words was added | **110 of 110** in one run. Runs of earlier versions on 22 December gave 105 to 110, because free models word 16 of the 53 answers |
 | Answer time, same laptop run | AI answers: middle 0.76 s, average 1.3 s, slowest 4.3 s. Database, calculator and rule answers: middle 0.01 s |
-| Our own tests in `eval/` | retrieval recall@5 85%, recall@1 60% on 20 labelled questions (`python eval/recall.py`) |
+| Our own tests in `eval/` | retrieval recall@5 85%, recall@1 70% on 20 labelled questions (`python eval/recall.py`) |
 
 The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the key decisions in [DECISIONS.md](DECISIONS.md). Step documents: [stakeholder map](docs/01_Stakeholder_Map.md), [problem statement](docs/02_Problem_Statement_PDU.md), [RAPID](docs/03_RAPID.md), [architecture](docs/04_Architecture.md).
 

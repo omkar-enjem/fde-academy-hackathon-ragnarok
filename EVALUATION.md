@@ -12,7 +12,7 @@ All runs use the official runner and scorer (`tools/runner.py`, `tools/score.py`
 | 22 December | laptop | the same version again | 110 of 110 | none |
 | 22 December | laptop | replaced limits and reply check added | 106 of 110 | D2, F5 |
 | 22 December, 7:39 PM India time | laptop | after the cross-check of all 53 | 110 of 110 | none |
-| 23 December, 7:36 AM India time | laptop | current version, Gemini added after Groq | **110 of 110** | none |
+| 23 December, 7:36 AM India time | laptop | Gemini added after Groq, before the word table | **110 of 110** | none |
 
 The current version is not on the live site yet, so SCORECARD.md still shows the first version.
 
