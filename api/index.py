@@ -11,7 +11,7 @@ os.environ.setdefault("DATA_DIR", os.path.join(ROOT, "data"))
 
 from app import app as fastapi_app  # noqa: E402
 
-ROUTES = ("/openapi.json", "/health", "/docs", "/ask", "/redoc")
+ROUTES = ("/login", "/logout", "/page-ask", "/openapi.json", "/health", "/docs", "/ask", "/redoc")
 
 
 async def app(scope, receive, send):

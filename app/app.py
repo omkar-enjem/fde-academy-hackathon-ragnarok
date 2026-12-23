@@ -1,4 +1,4 @@
-"""LaneSure claims desk assistant: POST /ask (contract in hackathon/API.md), and a voice page at /.
+"""LaneSure claims desk assistant: POST /ask (contract in hackathon/API.md), and a voice page at /, behind a login.
 
 Run (from the repository folder):
        pip install -r app/requirements.txt
@@ -7,6 +7,7 @@ Run (from the repository folder):
 Test:  python tools/runner.py --url http://127.0.0.1:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl
        python tools/score.py --scorecard SCORECARD.md
 """
+import json
 import os
 import sys
 import time
@@ -24,12 +25,13 @@ if os.path.exists(_ENV):
 
 from typing import Optional  # noqa: E402
 
-from fastapi import FastAPI  # noqa: E402
-from fastapi.responses import HTMLResponse  # noqa: E402
+from fastapi import FastAPI, Request  # noqa: E402
+from fastapi.responses import HTMLResponse, JSONResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 import agent  # noqa: E402
 import ingest  # noqa: E402
+import login  # noqa: E402
 
 DATA_DIR = os.environ.get("DATA_DIR", os.path.join(HERE, "..", "data"))
 _t = time.time()
@@ -115,9 +117,51 @@ def health():
     return {"chunks": len(CHUNKS), "files": len(REPORT)}
 
 
+class Login(BaseModel):
+    username: str
+    password: str
+
+
+class PageQuestion(BaseModel):
+    question: str
+    conversation_id: str
+
+
 @app.get("/", response_class=HTMLResponse)
-def home():
-    return open(os.path.join(HERE, "static", "index.html"), encoding="utf-8").read()
+def home(request: Request):
+    """The voice page for a signed-in user, else the login page."""
+    user = login.read_cookie(request.cookies.get(login.COOKIE))
+    page = open(os.path.join(HERE, "static", "index.html" if user else "login.html"), encoding="utf-8").read()
+    return HTMLResponse(page.replace("/*USER*/null", json.dumps(user)), headers={"Cache-Control": "no-store"})
+
+
+@app.post("/login")
+def log_in(form: Login, request: Request):
+    name = login.check(form.username, form.password)
+    if not name:
+        return JSONResponse({"detail": "Wrong username or password"}, status_code=401)
+    reply = JSONResponse({"ok": True})
+    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    reply.set_cookie(login.COOKIE, login.make_cookie(name), max_age=login.HOURS * 3600,
+                     httponly=True, secure=https, samesite="lax")
+    return reply
+
+
+@app.post("/logout")
+def log_out():
+    reply = JSONResponse({"ok": True})
+    reply.delete_cookie(login.COOKIE)
+    return reply
+
+
+@app.post("/page-ask")
+def page_ask(q: PageQuestion, request: Request):
+    """The voice page's questions. The ID and role come from the login; the page cannot send them."""
+    user = login.read_cookie(request.cookies.get(login.COOKIE))
+    if not user:
+        return JSONResponse({"detail": "Please log in"}, status_code=401)
+    return ask(Question(question=q.question, user=User(id=user["id"], role=user["role"]),
+                        conversation_id=f"{user['id']}:{q.conversation_id}"))
 
 
 if __name__ == "__main__":

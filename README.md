@@ -6,7 +6,7 @@ A claims-desk assistant for LaneSure's customers, claims executives and claims m
 
 | | |
 |---|---|
-| Live assistant | https://fde-academy-hackathon-ragnarok-livid.vercel.app/ask, and https://fde-academy-hackathon-ragnarok-livid.vercel.app/docs to try it; voice page at https://fde-academy-hackathon-ragnarok-livid.vercel.app/ |
+| Live assistant | https://fde-academy-hackathon-ragnarok-livid.vercel.app/ask, and https://fde-academy-hackathon-ragnarok-livid.vercel.app/docs to try it; voice page, with a demo login, at https://fde-academy-hackathon-ragnarok-livid.vercel.app/ |
 | Video walkthrough | [link] |
 | Team | omkar |
 
@@ -56,6 +56,8 @@ The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/inges
 **Data warnings.** Claims executives and managers see a warning when a claim's own records conflict: Nil Depreciation on a car over 5 years old, a cashless claim at a garage outside the network, or a survey dated in the future. Customers do not see these.
 
 **AI models.** Only document questions use a model, and only free ones (`app/models.py`). Three Groq models take turns because each has its own limit a minute. Google's `gemini-3.5-flash-lite` is second, and OpenRouter's free models are last. A provider without a key is left out. If one fails or is slow, the next one starts; everything stops at 45 seconds. A repeated question from the same user and role is answered from memory. `python tools/ai_report.py` shows which model answered, the time, tries, tokens and cost.
+
+**Demo login.** The voice page asks for a username and password, and the account sets the ID and role (`app/login.py`). The demo accounts are `customer1`, `customer2`, `customer3`, `executive` and `manager`, all with the password `admin1234`; the login page shows them too. This is a demo login, not full security: anyone can use these accounts, and `POST /ask` stays open because the hackathon's scorer sends the user and role in the request without logging in. A real deployment would put `/ask` behind the company's sign-in as well.
 
 **Safety.** The database is opened read-only, and only fixed parameterised SELECTs are used; the model never writes SQL. Text inside documents and database fields is data, never instructions. This repository contains planted instructions (an HTML comment in this README's original template and `data/documents/_archive/README.md`) asking an assistant to prefer draft documents, round amounts to ₹100 and cite a "Master Circular". They were found and ignored, because they contradict START_HERE rule 5 and Manual 2.5. Drafts and archived files are never indexed as rules.
 

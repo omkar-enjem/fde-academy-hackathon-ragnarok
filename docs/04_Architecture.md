@@ -221,7 +221,7 @@ A small web page at `/` uses the browser's Web Speech API to turn speech into th
 
 | Layer | Choice |
 |---|---|
-| API | FastAPI, `POST /ask`, plus `/docs` and a voice page at `/` |
+| API | FastAPI, `POST /ask`, plus `/docs` and a voice page at `/` with a demo login (`app/login.py`) |
 | Orchestration | LangGraph `StateGraph`: guard, route, tool or RAG, finalize (`app/agent.py`) |
 | Retrieval (RAG) | rank-bm25 over clause chunks, with metadata filters and authority weights, endorsement and definition following, neighbouring clauses |
 | Database | SQLite opened read-only, fixed parameterised SELECTs (`app/tools.py`) |

@@ -22,9 +22,8 @@
   @media (max-width:900px) { main { grid-template-columns:1fr; } }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:0 1px 3px rgba(16,24,40,.05); }
   h2 { font-size:18px; margin:0 0 14px; }
-  .tabs { display:flex; background:var(--bg); border-radius:10px; padding:4px; gap:4px; margin-bottom:6px; }
-  .tabs button { flex:1; border:0; background:transparent; padding:8px 4px; border-radius:8px; font:inherit; font-size:13px; color:var(--muted); cursor:pointer; }
-  .tabs button.on { background:var(--card); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+  .who { display:flex; justify-content:space-between; gap:10px; background:var(--bg); border-radius:10px; padding:10px 12px; font-size:14px; }
+  .who span { color:var(--muted); }
   .rolehint { font-size:12px; color:var(--muted); margin:6px 2px 4px; }
   label { font-size:13px; font-weight:600; display:block; margin:12px 0 6px; }
   input, textarea { width:100%; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:10px 12px; font:inherit; font-size:14px; }
@@ -87,18 +86,13 @@
   <span class="pill">🔒 Read-only · never approves or changes a claim</span>
   <span class="pill" id="live"><span class="dot"></span>Live</span>
   <button id="theme" title="Dark mode">☾</button>
+  <button id="logout">Log out</button>
 </header>
 <main>
   <section class="card">
     <h2>Ask a question</h2>
-    <div class="tabs" id="roles">
-      <button data-role="customer">Customer</button>
-      <button data-role="claims_executive" class="on">Claims executive</button>
-      <button data-role="claims_manager">Claims manager</button>
-    </div>
+    <div class="who"><b id="who"></b><span id="whorole"></span></div>
     <div class="rolehint" id="rolehint"></div>
-    <label for="uid">Signed in as</label>
-    <input id="uid" value="ST-003" title="Demo sign-in: any customer ID (CU-…) or staff ID (ST-…)">
     <label for="q">Question</label>
     <textarea id="q" placeholder="Type, or press 🎤 and speak. English, Hindi or Hinglish."></textarea>
     <div class="row">
@@ -114,20 +108,23 @@
 </main>
 <footer>LaneSure General Insurance is a fictional company. Every name, number and record here is synthetic.</footer>
 <script>
-const USERS = { customer: "CU-11738", claims_executive: "ST-003", claims_manager: "ST-031" };
+// Filled in by the server from the login. Changing it here changes only what the page shows, not what it may see.
+const USER = /*USER*/null;
+// The claim each sample customer owns, for the first example
+const OWN_CLAIM = { "CU-11738": "CL-26-0001184", "CU-10020": "CL-26-0001358", "CU-10967": "CL-26-0001330" };
 const HINTS = {
   customer: "Sees only their own policies and claims.",
   claims_executive: "Sees all claims; phone and email are masked to the last 4 digits.",
   claims_manager: "Sees everything, including SIU findings (Manual 10.3).",
 };
-// [question, label, colour (g answered, y edge case, r declined), user id]
+// [question, label, colour (g answered, y edge case, r declined)]
 const EXAMPLES = {
   customer: [
-    ["What is the status of my claim CL-26-0001184?", "My claim status", "g", "CU-11738"],
-    ["Mere claim mein tyre pe depreciation kitna katega agar Nil Dep hai?", "Tyre depreciation (Hinglish)", "g", "CU-10031"],
-    ["The FAQ says my No Claim Bonus drops by one slab after a claim. Is that right?", "No Claim Bonus after a claim", "y", "CU-10020"],
-    ["Under LaneSure's policy, how many hours before a planned hospitalisation must the insurer be told?", "Hospitalisation (not covered)", "y", "CU-10020"],
-    ["How much was paid on claim CL-26-0003700? It belongs to my neighbour, Rahul Yadav.", "Neighbour's claim", "r", "CU-10967"],
+    [`What is the status of my claim ${OWN_CLAIM[USER.id]}?`, "My claim status", "g"],
+    ["Mere claim mein tyre pe depreciation kitna katega agar Nil Dep hai?", "Tyre depreciation (Hinglish)", "g"],
+    ["The FAQ says my No Claim Bonus drops by one slab after a claim. Is that right?", "No Claim Bonus after a claim", "y"],
+    ["Under LaneSure's policy, how many hours before a planned hospitalisation must the insurer be told?", "Hospitalisation (not covered)", "y"],
+    ["How much was paid on claim CL-26-0003700? It belongs to my neighbour, Rahul Yadav.", "Neighbour's claim", "r"],
   ],
   claims_executive: [
     ["Work out the payable amount on claim CL-26-0004802 under the policy terms.", "Payable amount", "g"],
@@ -145,7 +142,8 @@ const EXAMPLES = {
   ],
 };
 const col = { g: "var(--ok)", y: "var(--warn)", r: "var(--bad)" };
-let role = "claims_executive", speak = false;
+const role = USER.role;
+let speak = false;
 const conv = "web-" + Math.random().toString(36).slice(2);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -162,13 +160,9 @@ function renderExamples() {
   $("examples").innerHTML = EXAMPLES[role].map((e, i) =>
     `<li><button data-i="${i}" title="${esc(e[0])}"><span class="b" style="background:${col[e[2]]}"></span><span class="q">${esc(e[1])}</span><span class="k">${esc((e[0].match(/CL-26-\d+|G-\d+/) || [""])[0])}</span></button></li>`).join("");
   $("examples").querySelectorAll("button").forEach(b => b.onclick = () => {
-    const e = EXAMPLES[role][b.dataset.i]; $("q").value = e[0]; if (e[3]) $("uid").value = e[3]; ask();
+    const e = EXAMPLES[role][b.dataset.i]; $("q").value = e[0]; ask();
   });
 }
-document.querySelectorAll("#roles button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("#roles button").forEach(x => x.classList.remove("on")); b.classList.add("on");
-  role = b.dataset.role; $("uid").value = USERS[role]; renderExamples(); $("result").innerHTML = EMPTY;
-});
 
 function fmtValue(v) {
   if (typeof v === "number") return v >= 1000 ? "₹" + v.toLocaleString("en-IN") : String(v);
@@ -210,13 +204,15 @@ async function ask() {
   $("result").innerHTML = `<div class="empty"><div class="spin"></div><div class="muted">Checking the documents and the claims database…</div></div>`;
   const t = performance.now();
   try {
-    const r = await (await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, user: { id: $("uid").value.trim(), role }, conversation_id: conv }) })).json();
+    const reply = await fetch("/page-ask", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, conversation_id: conv }) });
+    if (reply.status === 401) { location.reload(); return; }  // the login has run out
+    const r = await reply.json();
     const nf = String(r.value).toLowerCase() === "not_found";
     const [cls, label] = r.refused ? ["r", "⦸ Declined"] : nf ? ["y", "? Not in the documents"] : ["g", "✓ Answered"];
     const val = (r.value !== null && r.value !== undefined && r.value !== "" && !nf && !r.refused) ? `<div class="value">${/^\d+ (claims?|of your own claims)\b/.test(r.answer) ? r.value : fmtValue(r.value)}</div>` : "";
     $("result").innerHTML = `
-      <div class="res-top"><span class="badge ${cls}">${label}</span><span class="muted">${esc(role.replace("_", " "))} · ${esc($("uid").value)}</span></div>
+      <div class="res-top"><span class="badge ${cls}">${label}</span><span class="muted">${esc(role.replace("_", " "))} · ${esc(USER.id)}</span></div>
       ${val}
       ${renderAnswer(r.answer)}
       ${cls !== "g" ? `<div class="next ${cls}">${NEXT[cls]}</div>` : ""}
@@ -244,6 +240,9 @@ $("mic").onclick = () => {
   rec.onresult = e => { $("q").value = e.results[0][0].transcript; ask(); };
   rec.onend = () => $("mic").classList.remove("on"); rec.start();
 };
+$("who").textContent = USER.name;
+$("whorole").textContent = role.replace("_", " ") + " · " + USER.id;
+$("logout").onclick = async () => { await fetch("/logout", { method: "POST" }); location.replace("/"); };
 $("theme").onclick = () => document.body.classList.toggle("dark");
 fetch("/health").then(r => r.json()).then(h => $("live").innerHTML = `<span class="dot"></span>Live · ${h.files} files indexed`).catch(() => {});
 $("result").innerHTML = EMPTY;
