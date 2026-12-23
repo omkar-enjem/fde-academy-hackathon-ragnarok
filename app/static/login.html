@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · LaneSure Claims Desk</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; font-family:Inter, system-ui, -apple-system, "Segoe UI", sans-serif; background:#f3f5f9; color:#152033; }
+  header { background:linear-gradient(90deg,#0d2a5c,#123d85); color:#fff; padding:12px 28px; display:flex; align-items:center; gap:12px; }
+  .logo { width:30px; height:30px; border-radius:8px; background:#2f7bff; display:grid; place-items:center; font-weight:700; }
+  header h1 { font-size:18px; margin:0; }
+  main { flex:1; display:grid; place-items:center; padding:24px 16px; }
+  form { width:100%; max-width:380px; background:#fff; border:1px solid #e3e7ef; border-radius:14px; padding:26px; box-shadow:0 1px 3px rgba(16,24,40,.05); }
+  h2 { font-size:20px; margin:0 0 4px; }
+  p { margin:0; font-size:14px; color:#64708a; }
+  label { font-size:13px; font-weight:600; display:block; margin:16px 0 6px; }
+  input { width:100%; border:1px solid #cfd6e4; border-radius:10px; padding:11px 12px; font:inherit; font-size:15px; }
+  button { width:100%; margin-top:20px; background:#1d5fd6; color:#fff; border:0; border-radius:10px; padding:12px; font:inherit; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #error { margin-top:14px; color:#c0392b; min-height:20px; }
+  footer { text-align:center; color:#64708a; font-size:12px; padding:4px 16px 24px; }
+</style>
+</head>
+<body>
+<header><div class="logo">L</div><h1>LaneSure Claims Desk</h1></header>
+<main>
+  <form id="form">
+    <h2>Log in</h2>
+    <p>Your account decides which claims you can see.</p>
+    <label for="username">Username</label>
+    <input id="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="go">Log in</button>
+    <p id="error" role="alert"></p>
+  </form>
+</main>
+<footer>LaneSure General Insurance is a fictional company. Every name, number and record here is synthetic.</footer>
+<script>
+const $ = id => document.getElementById(id);
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("go").disabled = true; $("error").textContent = "";
+  try {
+    const r = await fetch("/login", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: $("username").value, password: $("password").value }) });
+    if (r.ok) { location.replace("/"); return; }
+    $("error").textContent = r.status === 401 ? "Wrong username or password." : "Login failed. Please try again.";
+  } catch { $("error").textContent = "Can't reach the server. Please try again."; }
+  $("go").disabled = false;
+};
+</script>
+</body>
+</html>

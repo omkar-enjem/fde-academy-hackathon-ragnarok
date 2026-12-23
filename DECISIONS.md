@@ -72,3 +72,10 @@
 - **Chosen because:** (c) leaves the decision to a person, which the approval rules require. The calculated amounts still match the stored amount on all 815 approved and settled claims (`python eval/test_data_issues.py`).
 - **Trade-off:** a warning can be overlooked, and customers are not told.
 - **Revisit when:** the Head of Claims decides how such claims should be handled.
+
+## Decision 11: A demo login on the web page, while `POST /ask` stays open
+- **Context:** anyone with the link could pick a role on the page or type another person's ID, and get that person's answers.
+- **Options:** (a) leave the page open; (b) log in on the page only; (c) require a login on `/ask` as well.
+- **Chosen because:** (b) makes the account set the ID and role on the server, so the page can no longer change them. (c) would break the scorer, which sends the user in the request without logging in (`hackathon/API.md`).
+- **Trade-off:** this is a demo login, not full security. The sample password is simple, and someone who calls `/ask` directly can still name any user.
+- **Revisit when:** the assistant is used with real customers. Then use the company's sign-in for the page and for `/ask`.
