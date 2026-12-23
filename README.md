@@ -93,6 +93,28 @@ Without a key, `python eval/test_all_53.py` checks all 53 questions with a stand
 
 The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the key decisions in [DECISIONS.md](DECISIONS.md). Step documents: [stakeholder map](docs/01_Stakeholder_Map.md), [problem statement](docs/02_Problem_Statement_PDU.md), [RAPID](docs/03_RAPID.md), [architecture](docs/04_Architecture.md).
 
+## Key moments from the build
+
+**1. A failure we fixed: 105 of 110, on a laptop, 22 December.** F2 gave "no cap" where the short answer had to be "no". F7 gave the old photo limit of ₹50,000 instead of ₹60,000. The code now turns such phrases into yes or no, and marks a limit that a later circular replaced.
+
+![Scorer output: 105 of 110, F2 and F7 wrong](screenshots/build_1_score_105.png)
+
+**2. The points going up: 110 of 110 on the live site, 23 December.**
+
+![Scorer output: 110 of 110](screenshots/build_2_live_score_110.png)
+
+**3. Free models taking turns, in a laptop run on 23 December.** Groq's three models answered 13 of the 16 AI questions, and Gemini answered the last 3. OpenRouter was not needed.
+
+![AI report: which model answered each question, with times and tries](screenshots/build_3_ai_report_groq_gemini.png)
+
+**4. Everyday words, on the live site.** The customer writes "drunk". The assistant finds the clause that says "under the influence of alcohol or drugs", and shows its sources.
+
+![The live site answers the question about driving while drunk from clause E2](screenshots/build_4_live_everyday_words.png)
+
+**5. A safe refusal, on the live site.** The assistant never approves or changes a claim, whoever asks.
+
+![The live site declines to approve a claim](screenshots/build_5_live_declines_approval.png)
+
 ## Built with
 
 Python, FastAPI, LangGraph, rank-bm25, SQLite (read-only), pypdf + cryptography, openpyxl, OpenAI SDK pointed at free models on Groq (gpt-oss-120b, Qwen 3.8 27B, gpt-oss-20b), Google Gemini (gemini-3.5-flash-lite) and OpenRouter (NVIDIA Nemotron, Recursive Flint), openai-whisper (offline, at build time, for the audio), Claude Code (read the scans and images once, at build time), browser Web Speech API for voice, deployed on Vercel. Built with Claude Code.
