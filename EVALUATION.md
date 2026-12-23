@@ -49,7 +49,7 @@ None of these needs a key except the last two.
 | `python eval/test_counts.py` | "how many claims" in different wordings, dates and roles | 20 of 20 |
 | `python eval/test_data_issues.py` | wording versions, drafts, planted orders, warnings for staff, 815 stored amounts | 11 of 11 |
 | `python tools/run_local.py` | the 53 scenario questions without a server | needs a key for the 16 AI questions |
-| `python eval/model_matrix.py` | the 16 AI questions on each Groq model | needs a Groq key; not run with real models yet |
+| `python eval/model_matrix.py` | the 16 AI questions on each Groq model; `--compare` adds Gemini and OpenRouter | needs keys; 16 of 16 on five models (table below) |
 
 ## One improvement you measured
 
@@ -62,6 +62,19 @@ Speed, measured separately on 22 December, on one laptop:
 | What changed | Average time of the 16 AI answers before | After | Kept? |
 |---|---|---|---|
 | Three Groq models taking turns, instead of one Groq model backed by OpenRouter | 8.6 s | 2.4 s (2.3 s in the current version) | Yes |
+
+**Models compared, 23 December 2026, one laptop:** `python eval/model_matrix.py --compare` asked each model the same 16 AI questions and scored them with the official key.
+
+| Provider | Model | Right | Middle time | Average | Slowest |
+|---|---|---|---|---|---|
+| Groq | gpt-oss-120b | 16 of 16 | 0.4 s | 0.7 s | 4.3 s |
+| Groq | qwen3.8-27b | 16 of 16 | 0.5 s | 0.9 s | 4.2 s |
+| Groq | gpt-oss-20b | 16 of 16 | 0.6 s | 0.9 s | 4.5 s |
+| Gemini | gemini-3.5-flash-lite | 16 of 16 | 2.0 s | 2.9 s | 12.4 s |
+| Gemini | gemini-3.8-flash | no reply to the 3 questions asked | - | - | - |
+| OpenRouter | nemotron-3.5-super-vl:free | 16 of 16 | 10.3 s | 11.8 s | 25.4 s |
+
+So the order is Groq, then Gemini (`gemini-3.5-flash-lite`), then OpenRouter. The test spaces the questions out to stay inside the free limits, so it shows each model's own speed, not a busy full run. It is one run. `gemini-3.8-flash` was stopped after three failures and is not used. A full 53-question run with Gemini in the order has not been done yet.
 
 ## Anything else you measured
 
@@ -76,6 +89,6 @@ Speed, measured separately on 22 December, on one laptop:
 - All 53 questions without a key: `python eval/test_all_53.py`. The 37 that need no AI are scored with the official key and all pass. For the 16 AI questions, a stand-in model gives the right content in many careless forms (13 or so ways to write the short answer, and any single excerpt as the only source), and the official scorer must still accept the result. It cannot show whether a real model reads the clause correctly.
 - Local run after that cross-check (22 December 2026, 7:39 PM India time): 110 of 110, D2 and F5 included. All 16 AI answers came from free Groq models (6 gpt-oss-120b, 5 qwen3.8-27b, 5 gpt-oss-20b). Middle time 0.88 s, average 2.3 s; 12 of 16 took 1.2 s or less, and the slowest 9.8 s. The slow ones came with Groq's per-minute limit, which turned away 10 tries. This is one run on one computer; the live site has not been scored with this version.
 - Questions asked one at a time on the same laptop, as a person would: two reworded document questions took 0.9 s and 1.0 s, both on gpt-oss-120b at the first try, and a repeated question took 0.01 s from the saved answers. Three reworded questions (the most Engine Protect pays, a tyre with Nil Depreciation, a collision claim from pictures) were all answered correctly.
-- The questions land on different models in each run, so one run can miss a weak model. `python eval/model_matrix.py` asks all 16 AI questions on each Groq model, scores them with the official key and prints every miss: 48 requests, about 5 minutes. It has not been run with real models yet.
+- The questions land on different models in each run, so one run can miss a weak model. `python eval/model_matrix.py` asks all 16 AI questions on each model separately; the results of 23 December are in the table above, with no miss on the five models that replied.
 - Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run.
 - Index build: 3 seconds on a cloud machine and about 20 on the first laptop run, then loaded from the cache.

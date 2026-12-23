@@ -4,7 +4,7 @@ A normal run sends each question to whichever model is free, so a weak model sho
 pair in one run. Run it on a computer with GROQ_API_KEY in app/.env; the assistant itself need not be running.
 
 Usage: python eval/model_matrix.py                              16 questions on 3 models: 48 requests, about 5 minutes
-       python eval/model_matrix.py --compare                    the same, plus 2 free Gemini models and the first OpenRouter one
+       python eval/model_matrix.py --compare                    the same, plus Gemini and the first OpenRouter model: 80 requests
        python eval/model_matrix.py --ids D2 F5 --models qwen    only these questions, only models with this in the name
 
 --compare needs GEMINI_API_KEY in app/.env, from a Google project without billing.

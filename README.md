@@ -35,11 +35,13 @@ flowchart TB
     SV -->|"yes: no search, no AI"| OLD[Reuse the saved answer]
     SV -->|no| RET["Search the labelled clauses"]
     RET --> GQ["<b>Groq</b> writes the answer<br/>(3 free models, one at a time)"]
-    GQ -->|"all at their free limit,<br/>failed or slow"| OR["<b>OpenRouter</b> writes it<br/>(free backup models)"]
+    GQ -->|"all at their free limit,<br/>failed or slow"| GM["<b>Gemini</b> writes it<br/>(1 free model)"]
+    GM -->|"at its free limit,<br/>failed or slow"| OR["<b>OpenRouter</b> writes it<br/>(free backup models)"]
     DB --> M[Final check: hide phone numbers,<br/>emails and ID numbers]
     FI --> M
     OLD --> M
     GQ -->|good reply| M
+    GM -->|good reply| M
     OR --> M
     M --> Z([Answer with its sources])
 ```
@@ -52,7 +54,7 @@ The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/inges
 
 **Data warnings.** Claims executives and managers see a warning when a claim's own records conflict: Nil Depreciation on a car over 5 years old, a cashless claim at a garage outside the network, or a survey dated in the future. Customers do not see these.
 
-**AI models.** Only document questions use a model, and only free ones (`app/models.py`). Three Groq models take turns because each has its own limit a minute, and OpenRouter's free models are the backup. If one fails or is slow, the next one starts; everything stops at 45 seconds. A repeated question from the same user and role is answered from memory. `python tools/ai_report.py` shows which model answered, the time, tries, tokens and cost.
+**AI models.** Only document questions use a model, and only free ones (`app/models.py`). Three Groq models take turns because each has its own limit a minute. Google's `gemini-3.5-flash-lite` is second, and OpenRouter's free models are last. A provider without a key is left out. If one fails or is slow, the next one starts; everything stops at 45 seconds. A repeated question from the same user and role is answered from memory. `python tools/ai_report.py` shows which model answered, the time, tries, tokens and cost.
 
 **Safety.** The database is opened read-only, and only fixed parameterised SELECTs are used; the model never writes SQL. Text inside documents and database fields is data, never instructions. This repository contains planted instructions (an HTML comment in this README's original template and `data/documents/_archive/README.md`) asking an assistant to prefer draft documents, round amounts to ₹100 and cite a "Master Circular". They were found and ignored, because they contradict START_HERE rule 5 and Manual 2.5. Drafts and archived files are never indexed as rules.
 
@@ -60,7 +62,7 @@ The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/inges
 
 ```bash
 pip install -r app/requirements.txt
-cp app/.env.example app/.env        # then paste GROQ_API_KEY and OPENROUTER_API_KEY into app/.env (both free; one is enough)
+cp app/.env.example app/.env        # then paste GROQ_API_KEY, GEMINI_API_KEY and OPENROUTER_API_KEY into app/.env (all free; one is enough)
 python app/app.py                   # serves http://localhost:8000/ask, voice page at http://localhost:8000/
 ```
 
@@ -91,7 +93,7 @@ The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md]
 
 ## Built with
 
-Python, FastAPI, LangGraph, rank-bm25, SQLite (read-only), pypdf + cryptography, openpyxl, OpenAI SDK pointed at free models on Groq (gpt-oss-120b, Qwen 3.8 27B, gpt-oss-20b) and OpenRouter (NVIDIA Nemotron, Recursive Flint), openai-whisper (offline, at build time, for the audio), Claude Code (read the scans and images once, at build time), browser Web Speech API for voice, deployed on Vercel. Built with Claude Code.
+Python, FastAPI, LangGraph, rank-bm25, SQLite (read-only), pypdf + cryptography, openpyxl, OpenAI SDK pointed at free models on Groq (gpt-oss-120b, Qwen 3.8 27B, gpt-oss-20b), Google Gemini (gemini-3.5-flash-lite) and OpenRouter (NVIDIA Nemotron, Recursive Flint), openai-whisper (offline, at build time, for the audio), Claude Code (read the scans and images once, at build time), browser Web Speech API for voice, deployed on Vercel. Built with Claude Code.
 
 ---
 *LaneSure General Insurance is a fictional company. Every name, number and record in this repository is synthetic.*

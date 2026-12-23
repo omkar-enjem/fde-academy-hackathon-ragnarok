@@ -2,7 +2,7 @@
 
 Run (from the repository folder):
        pip install -r app/requirements.txt
-       cp app/.env.example app/.env        then paste OPENROUTER_API_KEY into app/.env
+       cp app/.env.example app/.env        then paste at least one free key into app/.env
        python app/app.py
 Test:  python tools/runner.py --url http://127.0.0.1:8000/ask --questions scenarios/questions.jsonl --out answers.jsonl
        python tools/score.py --scorecard SCORECARD.md

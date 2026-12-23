@@ -84,7 +84,7 @@ def free_models_only():
     os.environ["GROQ_API_KEY"] = "k"
     assert [c[0] for c in models.chain()] == [models.GROQ] * 3 + [models.OPENROUTER] * 3
     os.environ["GEMINI_API_KEY"] = "k"
-    assert [c[0] for c in models.chain()] == [models.GROQ] * 3 + [models.GEMINI] * 2 + [models.OPENROUTER] * 3
+    assert [c[0] for c in models.chain()] == [models.GROQ] * 3 + [models.GEMINI] + [models.OPENROUTER] * 3
     os.environ["GEMINI_MODELS"] = "gemini-4-argon,gemini-3.8-flash,gemini-3.1-pro-preview"
     assert [m for b, m, _ in models.chain() if b == models.GEMINI] == ["gemini-3.8-flash"]
     os.environ["GROQ_MODELS"] = ","          # how to switch Groq off for a try

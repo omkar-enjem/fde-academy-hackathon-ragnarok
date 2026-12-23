@@ -19,7 +19,7 @@ GROQ = "https://api.groq.com/openai/v1"
 GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/"
 FREE_MODELS = "nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3-ultra-550b-a55b:free,recursive/flint-v1.1:free"
 GROQ_MODELS = "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b"
-GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.8-flash"      # the lighter one first: it is reported to allow more questions a day
+GEMINI_MODELS = "gemini-3.5-flash-lite"      # gemini-3.8-flash gave no reply in our test (EVALUATION.md)
 # Models on the free tier of https://ai.google.dev/gemini-api/docs/pricing. Others, such as gemini-4-argon, cost money.
 GEMINI_FREE = {"gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"}
 DEADLINE = 45.0      # seconds for all tries of one question together

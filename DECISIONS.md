@@ -32,7 +32,8 @@
 - **Context:** the old list ended in a paid model, which breaks START_HERE rule 2. Its second model, Gemma 4 31B, refused every request in two public checks (November and December 2026). Three tries of 45 seconds could take 135 seconds, and `hackathon/API.md` allows 60.
 - **Options:** (a) one try after another, with shorter limits; (b) start the next free model when one fails or is slow, and use the first good reply.
 - **Chosen because:** (b) stops at 45 seconds whatever happens, and one busy model costs almost no waiting. With a Groq key, three Groq models go first and take turns: Groq answered in 0.5 to 1.1 seconds in our run, against 5.7 to 19.1 for OpenRouter, but it allows only 8,000 tokens a minute for each model. `app/models.py` skips any OpenRouter model whose ID does not end in `:free`.
-- **Trade-off:** a slow question can use two or three of the 50 free requests a day.
+- **Gemini added as the second provider (23 December):** on the 16 AI questions, `gemini-3.5-flash-lite` and the first OpenRouter model were both right 16 times out of 16, but Gemini's middle time was 2.0 s against 10.3 s. Groq stays first (0.4 to 0.6 s, also 16 of 16). `gemini-3.8-flash` is left out: it gave no reply to the three questions it was asked. The order is fixed, not chosen by live speed, so that it is easy to explain and test. Only Gemini models on a list of free ones are used.
+- **Trade-off:** a slow question can use two or three of the 50 free requests a day. The code cannot see whether a Google project has billing switched on, so the Gemini key must come from one without it. On the free tier Google may use prompts to improve its products (`hackathon/TOOLS.md`); the data here is fictional.
 - **Revisit when:** `python tools/ai_report.py` shows that another free model is faster or fails less.
 
 ## Decision 6: A manual limit that the add-on wording does not state is labelled when the files are read
