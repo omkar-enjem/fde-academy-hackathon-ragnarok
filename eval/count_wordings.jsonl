@@ -1,0 +1,76 @@
+{"set": "fix", "question": "how main claims settled in pune?", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "how many claims settled in pune?", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "How many claims setled in Pune?", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "settled claims in pune", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "pune settled claims count", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "how many cases settled in pune", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "how many settled in Pune", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "how much claims settled in pune", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "no. of claims settled in Pune", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "claims settled in Pnue?", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "how mny claims rejected in mumbai", "want": ["rejected", "Mumbai"]}
+{"set": "fix", "question": "kitne claims reject hue mumbai mein", "want": ["rejected", "Mumbai"]}
+{"set": "fix", "question": "which claims settled in pune?", "want": "no_number"}
+{"set": "fix", "question": "how many unsettled claims in pune", "want": "no_number"}
+{"set": "fix", "question": "How are claims settled in Pune?", "want": "rules"}
+{"set": "fix", "question": "Are claims settled within 30 days?", "want": "rules"}
+{"set": "fix", "question": "How may claims be reported?", "want": "rules"}
+{"set": "fix", "question": "What is a settled claim?", "want": "rules"}
+{"set": "fix", "question": "How many photos are needed for claims in Pune?", "want": "rules"}
+{"set": "held-out", "question": "how many claim settled in pune", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "How mnay claims have we settled in Pune?", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "What's the total of settled claims for Pune?", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "pune mein kitne claim settle hue", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "Can you tell me how many claims got settled in Pune", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "how many claims were paid out in Pune", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "tell me the settled claim count for pune", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "how many of the claims in Pune are settled", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "Pune claims settled how many", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "how may claims settled in pune", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "hw many claims settled in pune", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "total claims settled pune", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "how many claims did we settle in Pune?", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "Number of cases settled in Pune city", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "how many cliams settled in pune", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "how many claims are setteled in pune", "want": ["settled", "Pune"]}
+{"set": "held-out", "question": "how many claims got rejected in nashik", "want": ["rejected", "Nashik"]}
+{"set": "held-out", "question": "Nashik rejected claims?", "want": ["rejected", "Nashik"]}
+{"set": "held-out", "question": "how many were declined in Nashik", "want": ["rejected", "Nashik"]}
+{"set": "held-out", "question": "How many claims rejcted in Nashik", "want": ["rejected", "Nashik"]}
+{"set": "held-out", "question": "count of denied claims Nashik", "want": ["rejected", "Nashik"]}
+{"set": "held-out", "question": "how many claims in goa", "want": [null, "Goa"]}
+{"set": "held-out", "question": "How many claims do we have from Goa?", "want": [null, "Goa"]}
+{"set": "held-out", "question": "total number of claims in Goa", "want": [null, "Goa"]}
+{"set": "held-out", "question": "goa claims count", "want": [null, "Goa"]}
+{"set": "held-out", "question": "How many claims settled in Bangalore?", "want": ["settled", "Bengaluru"]}
+{"set": "held-out", "question": "how many claims approved in mumbay", "want": ["approved", "Mumbai"]}
+{"set": "held-out", "question": "how many claims are pending with claims manager", "want": ["referred", null]}
+{"set": "held-out", "question": "hyderabad me kitne claims approve hue hai", "want": ["approved", "Hyderabad"]}
+{"set": "held-out", "question": "How many unpaid claims are in Pune?", "want": "no_number"}
+{"set": "held-out", "question": "How many claims settled in Nagpur?", "want": "no_number"}
+{"set": "held-out", "question": "how many theft claims in Pune", "want": "no_number"}
+{"set": "held-out", "question": "list the settled claims in Pune", "want": "no_number"}
+{"set": "held-out", "question": "show me which claims were rejected in Mumbai", "want": "no_number"}
+{"set": "held-out", "question": "how many claims not settled in pune", "want": "no_number"}
+{"set": "held-out", "question": "How long does it take to get claims settled?", "want": "rules"}
+{"set": "held-out", "question": "When are approved claims paid?", "want": "rules"}
+{"set": "held-out", "question": "How many hours do I have to report a claim in Pune?", "want": "rules"}
+{"set": "held-out", "question": "How late can claims be reported in Chennai after heavy rain?", "want": "rules"}
+{"set": "held-out", "question": "How many claims are allowed under Nil Depreciation?", "want": "rules"}
+{"set": "held-out", "question": "Which claims need a physical survey?", "want": "rules"}
+{"set": "held-out", "question": "How many days after approval are claims settled?", "want": "rules"}
+{"set": "held-out", "question": "Who approves claims above one lakh?", "want": "rules"}
+{"set": "held-out", "question": "What documents are needed for claims settled on cashless basis?", "want": "rules"}
+{"set": "held-out", "question": "Can rejected claims be reopened?", "want": "rules"}
+{"set": "held-out", "question": "Do paid claims affect my no claim bonus?", "want": "rules"}
+{"set": "held-out", "question": "how many estimates are needed for a claim", "want": "rules"}
+{"set": "held-out", "question": "How should claims from Mumbai be surveyed?", "want": "rules"}
+{"set": "held-out", "question": "What happens to the bonus if claims are settled in the policy year?", "want": "rules"}
+{"set": "fix", "question": "I want to know how many claim were settled in pune till now", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "how manu claims setteld in Puna", "want": ["settled", "Pune"]}
+{"set": "fix", "question": "How many garages are in Pune?", "want": "no_number"}
+{"set": "fix", "question": "what percentage of claims are settled in Pune", "want": "no_number"}
+{"set": "fix", "question": "kitne din mein claim settle hota hai", "want": "rules"}
+{"set": "fix", "question": "What is the phone number for claims in Pune?", "want": "rules"}
+{"set": "fix", "question": "Total loss claims in Pune - who approves?", "want": "rules"}
+{"set": "fix", "question": "How many surveys are needed before settlement?", "want": "rules"}

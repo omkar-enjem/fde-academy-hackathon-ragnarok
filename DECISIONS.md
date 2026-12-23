@@ -63,6 +63,7 @@
 - **Context:** "how many claims" questions come in many wordings, with dates and cities, in English and Hinglish. A count that silently drops a condition looks right and is wrong.
 - **Options:** (a) let the model write SQL; (b) a parser for status, city and date over fixed queries, which gives no number when it meets a word it does not understand.
 - **Chosen because:** (b) never invents a number: "How many flood claims were settled in Pune?" is answered with what it cannot apply. All 20 checks in `python eval/test_counts.py` pass, and customers are counted on their own policies only.
+- **Typos (23 December):** "how main claims settled in pune?" missed the counter and got a policy clause from the AI. One-letter typos in the words that decide a count are now corrected, and the answer says what was read as what. A request to list claims, or to count something else, gets a plain "I can't" (`python eval/test_count_wordings.py`).
 - **Trade-off:** some fair questions get no number, for example by cause, or "last week".
 - **Revisit when:** the desk often asks for counts by cause or garage; then add those columns to the parser.
 

@@ -59,6 +59,7 @@ None of these needs a key except the last two.
 | `python eval/recall.py` | 20 retrieval questions on every kind of source and the traps: changed rules, wording versions, definitions, media | recall@5 85% |
 | `python eval/everyday.py` | everyday questions without and with the word table | table above |
 | `python eval/test_all_53.py` | all 53 scenario questions; the 16 AI ones with a stand-in model | 37 of 37 pass without AI; 439 stand-in checks, 0 failed |
+| `python eval/test_count_wordings.py` | everyday wordings and typos of count questions, each asked by three roles; rule questions must still reach the documents | 76 of 76 (49 of them written before the fix) |
 | `python eval/test_ai.py` | time limit, busy and broken models, saved answers, short answers, sources | 14 of 14 |
 | `python eval/test_labels.py` | withdrawn, replaced and overridden limits; endorsement and rate card dates | pass |
 | `python eval/test_counts.py` | "how many claims" in different wordings, dates and roles | 20 of 20 |
