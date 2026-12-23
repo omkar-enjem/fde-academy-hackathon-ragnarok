@@ -85,6 +85,10 @@ class Assistant:
         self.memory = memory if memory is not None else {}
         self.cities = self.db.cities()
         self.models = models.Models()
+        self.meaning = None
+        if os.environ.get("SEARCH") == "hybrid":
+            import meaning
+            self.meaning = meaning.Meaning()
         self.saved = {}      # (user id, role, question) -> answer worded by a model
         self.graph = self._build()
 
@@ -524,6 +528,19 @@ class Assistant:
         return self.in_effect(c, on) and not c.get("no_effect") and c["insurer"] == "LaneSure" and (c["access"] == "all" or role == "claims_manager") \
             and c["doc_type"] not in ("notice", "it_export", "regional_memo")
 
+    @staticmethod
+    def fuse(by_words, word_scores, closeness):
+        """Reciprocal rank fusion: a chunk near the top of either list does well, and one near the top of both does best.
+        Words count double, and only they carry the authority weights. Chosen on the 20 questions of eval/retrieval.jsonl."""
+        by_meaning = sorted(range(len(closeness)), key=lambda i: -closeness[i])
+        total = [0.0] * len(closeness)
+        for n, i in enumerate(by_words):
+            if word_scores[i] > 0:
+                total[i] += 2 / (60 + n)
+        for n, i in enumerate(by_meaning):
+            total[i] += 1 / (60 + n)
+        return sorted(range(len(total)), key=lambda i: -total[i])
+
     def retrieve(self, q, role, k=10):
         ql = q.lower(); on = self.parse_when(q)
         for a, b in SYN.items():
@@ -545,8 +562,13 @@ class Assistant:
         boost = {"wording": 1.3, "addon_wording": 1.3, "manual": 1.2, "sop": 1.1, "addendum": 1.1, "rate_table": 1.1,
                  "faq": 0.6, "brochure": 0.5, "bulletin": 0.5, "transcript": 0.5, "recording": 0.4, "customer_letter": 0.3,
                  "customer_chat": 0.3, "field_note": 0.3, "emails": 0.5}
-        ranked = sorted(range(len(pool)), key=lambda i: -scores[i] * boost.get(pool[i]["doc_type"], 1.0))
-        top = [pool[i] for i in ranked[:k] if scores[i] > 0]
+        weight = [boost.get(c["doc_type"], 1.0) for c in pool]
+        ranked = sorted(range(len(pool)), key=lambda i: -scores[i] * weight[i])
+        if self.meaning:      # the pool is already filtered, so a withdrawn or draft rule cannot come back here
+            ranked = self.fuse(ranked, scores, self.meaning.scores(q, pool))
+            top = [pool[i] for i in ranked[:k]]
+        else:
+            top = [pool[i] for i in ranked[:k] if scores[i] > 0]
         seen = set(id(c) for c in top)
 
         def add(lst, c):
