@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" font-family="Inter, 'Segoe UI', Arial, sans-serif"><title>LaneSure claims assistant: what is built today and what is planned</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5870"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563d9"/></marker><filter id="s" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#172033" flood-opacity=".14"/></filter></defs>
+<rect width="1920" height="1080" fill="#fff"/><rect width="1920" height="78" fill="#12264a"/>
+<text x="40" y="51" font-size="34" font-weight="700" fill="#fff" text-anchor="start">LaneSure claims assistant: today and next</text>
+<text x="1880" y="50" font-size="22" font-weight="400" fill="#cfdcf5" text-anchor="end">Solid = built today.  Dashed = planned, not built</text>
+<rect x="20" y="92" width="1880" height="402" rx="18" fill="#f7f8fa" stroke="#d3d8e2" stroke-width="2"/>
+<text x="36" y="123" font-size="21" font-weight="700" fill="#12264a" text-anchor="start">AROUND THE ASSISTANT</text>
+<text x="38" y="159" font-size="23" font-weight="700" fill="#2563d9" text-anchor="start">Ways to ask</text>
+<rect x="36" y="170" width="447" height="137" rx="10" fill="#fff" stroke="#2563d9" stroke-width="2" filter="url(#s)"/>
+<text x="50" y="199" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="55" cy="221" r="4" fill="#172033"/>
+<text x="68" y="228" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Web page, by typing or by voice</text>
+<circle cx="55" cy="248" r="4" fill="#172033"/>
+<text x="68" y="255" font-size="20" font-weight="400" fill="#172033" text-anchor="start">POST /ask, for other programs</text>
+<rect x="36" y="337" width="447" height="137" rx="10" fill="#eef4ff" stroke="#2563d9" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="50" y="366" font-size="20" font-weight="700" fill="#2563d9" text-anchor="start">Planned</text>
+<circle cx="55" cy="388" r="4" fill="#172033"/>
+<text x="68" y="395" font-size="20" font-weight="400" fill="#172033" text-anchor="start">WhatsApp and phone calls</text>
+<circle cx="55" cy="415" r="4" fill="#172033"/>
+<text x="68" y="422" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The same rules and checks on each</text>
+<path d="M259.5 307 L259.5 334" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="505" y="159" font-size="23" font-weight="700" fill="#c93a3a" text-anchor="start">Sign-in and limits</text>
+<rect x="503" y="170" width="447" height="137" rx="10" fill="#fff" stroke="#c93a3a" stroke-width="2" filter="url(#s)"/>
+<text x="517" y="199" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="522" cy="221" r="4" fill="#172033"/>
+<text x="535" y="228" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Demo username and password (web page)</text>
+<circle cx="522" cy="248" r="4" fill="#172033"/>
+<text x="535" y="255" font-size="20" font-weight="400" fill="#172033" text-anchor="start">/ask trusts the role that it is sent</text>
+<circle cx="522" cy="275" r="4" fill="#172033"/>
+<text x="535" y="282" font-size="20" font-weight="400" fill="#172033" text-anchor="start">No limit on use</text>
+<rect x="503" y="337" width="447" height="137" rx="10" fill="#fff0f0" stroke="#c93a3a" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="517" y="366" font-size="20" font-weight="700" fill="#c93a3a" text-anchor="start">Planned</text>
+<circle cx="522" cy="388" r="4" fill="#172033"/>
+<text x="535" y="395" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Staff: company sign-in (SSO)</text>
+<circle cx="522" cy="415" r="4" fill="#172033"/>
+<text x="535" y="422" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Customers: one-time code (OTP)</text>
+<circle cx="522" cy="442" r="4" fill="#172033"/>
+<text x="535" y="449" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Limits per user and IP, abuse checks</text>
+<path d="M726.5 307 L726.5 334" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="972" y="159" font-size="23" font-weight="700" fill="#b97700" text-anchor="start">Memory</text>
+<rect x="970" y="170" width="447" height="137" rx="10" fill="#fff" stroke="#b97700" stroke-width="2" filter="url(#s)"/>
+<text x="984" y="199" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="989" cy="221" r="4" fill="#172033"/>
+<text x="1002" y="228" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Up to 500 AI answers and the last claim,</text>
+<text x="1002" y="255" font-size="20" font-weight="400" fill="#172033" text-anchor="start">in the running app; lost at a restart</text>
+<circle cx="989" cy="275" r="4" fill="#172033"/>
+<text x="1002" y="282" font-size="20" font-weight="400" fill="#172033" text-anchor="start">No expiry time (TTL)</text>
+<rect x="970" y="337" width="447" height="137" rx="10" fill="#fff7e6" stroke="#b97700" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="984" y="366" font-size="20" font-weight="700" fill="#b97700" text-anchor="start">Planned</text>
+<circle cx="989" cy="388" r="4" fill="#172033"/>
+<text x="1002" y="395" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Shared cache for AI answers</text>
+<circle cx="989" cy="415" r="4" fill="#172033"/>
+<text x="1002" y="422" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Conversation store</text>
+<circle cx="989" cy="442" r="4" fill="#172033"/>
+<text x="1002" y="449" font-size="20" font-weight="400" fill="#172033" text-anchor="start">An expiry time (TTL) on both</text>
+<path d="M1193.5 307 L1193.5 334" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="1439" y="159" font-size="23" font-weight="700" fill="#0e7c86" text-anchor="start">Testing and watching it run</text>
+<rect x="1437" y="170" width="447" height="137" rx="10" fill="#fff" stroke="#0e7c86" stroke-width="2" filter="url(#s)"/>
+<text x="1451" y="199" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="1456" cy="221" r="4" fill="#172033"/>
+<text x="1469" y="228" font-size="20" font-weight="400" fill="#172033" text-anchor="start">20 search questions, run by hand</text>
+<circle cx="1456" cy="248" r="4" fill="#172033"/>
+<text x="1469" y="255" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Model, time and tokens kept per AI</text>
+<text x="1469" y="282" font-size="20" font-weight="400" fill="#172033" text-anchor="start">answer; a script prints a report</text>
+<rect x="1437" y="337" width="447" height="137" rx="10" fill="#e9f7f8" stroke="#0e7c86" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="1451" y="366" font-size="20" font-weight="700" fill="#0e7c86" text-anchor="start">Planned</text>
+<circle cx="1456" cy="388" r="4" fill="#172033"/>
+<text x="1469" y="395" font-size="20" font-weight="400" fill="#172033" text-anchor="start">A larger search test on every change</text>
+<circle cx="1456" cy="415" r="4" fill="#172033"/>
+<text x="1469" y="422" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Dashboard and alerts</text>
+<circle cx="1456" cy="442" r="4" fill="#172033"/>
+<text x="1469" y="449" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Audit log: who asked, what was shown</text>
+<path d="M1660.5 307 L1660.5 334" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="20" y="508" width="1880" height="456" rx="18" fill="#f7f8fa" stroke="#d3d8e2" stroke-width="2"/>
+<text x="36" y="539" font-size="21" font-weight="700" fill="#12264a" text-anchor="start">INSIDE THE RAG  (numbers as in the architecture picture)</text>
+<text x="38" y="575" font-size="23" font-weight="700" fill="#1f8a4c" text-anchor="start">1  Ingestion</text>
+<rect x="36" y="586" width="292" height="164" rx="10" fill="#fff" stroke="#1f8a4c" stroke-width="2" filter="url(#s)"/>
+<text x="50" y="615" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="55" cy="637" r="4" fill="#172033"/>
+<text x="68" y="644" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Each file type has its</text>
+<text x="68" y="671" font-size="20" font-weight="400" fill="#172033" text-anchor="start">own reader</text>
+<circle cx="55" cy="691" r="4" fill="#172033"/>
+<text x="68" y="698" font-size="20" font-weight="400" fill="#172033" text-anchor="start">A new scan or recording</text>
+<text x="68" y="725" font-size="20" font-weight="400" fill="#172033" text-anchor="start">needs a manual step</text>
+<rect x="36" y="780" width="292" height="164" rx="10" fill="#ecf8f0" stroke="#1f8a4c" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="50" y="809" font-size="20" font-weight="700" fill="#1f8a4c" text-anchor="start">Planned</text>
+<circle cx="55" cy="831" r="4" fill="#172033"/>
+<text x="68" y="838" font-size="20" font-weight="400" fill="#172033" text-anchor="start">New scans are read</text>
+<text x="68" y="865" font-size="20" font-weight="400" fill="#172033" text-anchor="start">automatically</text>
+<circle cx="55" cy="885" r="4" fill="#172033"/>
+<text x="68" y="892" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Unclear pages go to a</text>
+<text x="68" y="919" font-size="20" font-weight="400" fill="#172033" text-anchor="start">person to check</text>
+<path d="M182.0 750 L182.0 777" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="349" y="575" font-size="23" font-weight="700" fill="#1f8a4c" text-anchor="start">2, 3  Chunks and labels</text>
+<rect x="347" y="586" width="292" height="164" rx="10" fill="#fff" stroke="#1f8a4c" stroke-width="2" filter="url(#s)"/>
+<text x="361" y="615" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="366" cy="637" r="4" fill="#172033"/>
+<text x="379" y="644" font-size="20" font-weight="400" fill="#172033" text-anchor="start">One rule per chunk, with</text>
+<text x="379" y="671" font-size="20" font-weight="400" fill="#172033" text-anchor="start">dates, status and access</text>
+<circle cx="366" cy="691" r="4" fill="#172033"/>
+<text x="379" y="698" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Any changed file</text>
+<text x="379" y="725" font-size="20" font-weight="400" fill="#172033" text-anchor="start">rebuilds the whole index</text>
+<rect x="347" y="780" width="292" height="164" rx="10" fill="#ecf8f0" stroke="#1f8a4c" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="361" y="809" font-size="20" font-weight="700" fill="#1f8a4c" text-anchor="start">Planned</text>
+<circle cx="366" cy="831" r="4" fill="#172033"/>
+<text x="379" y="838" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Rebuild only the files</text>
+<text x="379" y="865" font-size="20" font-weight="400" fill="#172033" text-anchor="start">that changed</text>
+<circle cx="366" cy="885" r="4" fill="#172033"/>
+<text x="379" y="892" font-size="20" font-weight="400" fill="#172033" text-anchor="start">A person approves new</text>
+<text x="379" y="919" font-size="20" font-weight="400" fill="#172033" text-anchor="start">labels before use</text>
+<path d="M493.0 750 L493.0 777" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="660" y="575" font-size="23" font-weight="700" fill="#6d47cf" text-anchor="start">7  Retrieval</text>
+<rect x="658" y="586" width="292" height="164" rx="10" fill="#fff" stroke="#6d47cf" stroke-width="2" filter="url(#s)"/>
+<text x="672" y="615" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="677" cy="637" r="4" fill="#172033"/>
+<text x="690" y="644" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Keywords, and a table of</text>
+<text x="690" y="671" font-size="20" font-weight="400" fill="#172033" text-anchor="start">everyday words</text>
+<circle cx="677" cy="691" r="4" fill="#172033"/>
+<text x="690" y="698" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Right clause found for</text>
+<text x="690" y="725" font-size="20" font-weight="400" fill="#172033" text-anchor="start">34 of 40 new wordings</text>
+<rect x="658" y="780" width="292" height="164" rx="10" fill="#f4f0ff" stroke="#6d47cf" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="672" y="809" font-size="20" font-weight="700" fill="#6d47cf" text-anchor="start">Planned</text>
+<circle cx="677" cy="831" r="4" fill="#172033"/>
+<text x="690" y="838" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Add search by meaning,</text>
+<text x="690" y="865" font-size="20" font-weight="400" fill="#172033" text-anchor="start">if a larger test shows</text>
+<text x="690" y="892" font-size="20" font-weight="400" fill="#172033" text-anchor="start">that it helps (a small</text>
+<text x="690" y="919" font-size="20" font-weight="400" fill="#172033" text-anchor="start">model did not, reliably)</text>
+<path d="M804.0 750 L804.0 777" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="972" y="575" font-size="23" font-weight="700" fill="#6d47cf" text-anchor="start">8  Ranking</text>
+<rect x="970" y="586" width="292" height="164" rx="10" fill="#fff" stroke="#6d47cf" stroke-width="2" filter="url(#s)"/>
+<text x="984" y="615" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="989" cy="637" r="4" fill="#172033"/>
+<text x="1002" y="644" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Fixed rules: policy</text>
+<text x="1002" y="671" font-size="20" font-weight="400" fill="#172033" text-anchor="start">above FAQ, best 10 kept</text>
+<circle cx="989" cy="691" r="4" fill="#172033"/>
+<text x="1002" y="698" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Clauses they refer to</text>
+<text x="1002" y="725" font-size="20" font-weight="400" fill="#172033" text-anchor="start">are added</text>
+<rect x="970" y="780" width="292" height="164" rx="10" fill="#f4f0ff" stroke="#6d47cf" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="984" y="809" font-size="20" font-weight="700" fill="#6d47cf" text-anchor="start">Planned</text>
+<circle cx="989" cy="831" r="4" fill="#172033"/>
+<text x="1002" y="838" font-size="20" font-weight="400" fill="#172033" text-anchor="start">A reranking model for</text>
+<text x="1002" y="865" font-size="20" font-weight="400" fill="#172033" text-anchor="start">the final order</text>
+<circle cx="989" cy="885" r="4" fill="#172033"/>
+<text x="1002" y="892" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Kept only if it beats</text>
+<text x="1002" y="919" font-size="20" font-weight="400" fill="#172033" text-anchor="start">the fixed rules</text>
+<path d="M1116.0 750 L1116.0 777" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="1283" y="575" font-size="23" font-weight="700" fill="#b97700" text-anchor="start">9  AI writes</text>
+<rect x="1281" y="586" width="292" height="164" rx="10" fill="#fff" stroke="#b97700" stroke-width="2" filter="url(#s)"/>
+<text x="1295" y="615" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="1300" cy="637" r="4" fill="#172033"/>
+<text x="1313" y="644" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Free AI models take</text>
+<text x="1313" y="671" font-size="20" font-weight="400" fill="#172033" text-anchor="start">turns, with backups</text>
+<circle cx="1300" cy="691" r="4" fill="#172033"/>
+<text x="1313" y="698" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Daily limits; if none</text>
+<text x="1313" y="725" font-size="20" font-weight="400" fill="#172033" text-anchor="start">replies, quote the clause</text>
+<rect x="1281" y="780" width="292" height="164" rx="10" fill="#fff7e6" stroke="#b97700" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="1295" y="809" font-size="20" font-weight="700" fill="#b97700" text-anchor="start">Planned</text>
+<circle cx="1300" cy="831" r="4" fill="#172033"/>
+<text x="1313" y="838" font-size="20" font-weight="400" fill="#172033" text-anchor="start">A model with a</text>
+<text x="1313" y="865" font-size="20" font-weight="400" fill="#172033" text-anchor="start">guaranteed limit, for</text>
+<text x="1313" y="892" font-size="20" font-weight="400" fill="#172033" text-anchor="start">real customers</text>
+<circle cx="1300" cy="912" r="4" fill="#172033"/>
+<text x="1313" y="919" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Free ones as backup</text>
+<path d="M1427.0 750 L1427.0 777" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<text x="1594" y="575" font-size="23" font-weight="700" fill="#c93a3a" text-anchor="start">9, 10  Answer checks</text>
+<rect x="1592" y="586" width="292" height="164" rx="10" fill="#fff" stroke="#c93a3a" stroke-width="2" filter="url(#s)"/>
+<text x="1606" y="615" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Today</text>
+<circle cx="1611" cy="637" r="4" fill="#172033"/>
+<text x="1624" y="644" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Replaced limits are</text>
+<text x="1624" y="671" font-size="20" font-weight="400" fill="#172033" text-anchor="start">caught; sources are real</text>
+<circle cx="1611" cy="691" r="4" fill="#172033"/>
+<text x="1624" y="698" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Not every number is</text>
+<text x="1624" y="725" font-size="20" font-weight="400" fill="#172033" text-anchor="start">compared with its source</text>
+<rect x="1592" y="780" width="292" height="164" rx="10" fill="#fff0f0" stroke="#c93a3a" stroke-width="3" stroke-dasharray="11 8"/>
+<text x="1606" y="809" font-size="20" font-weight="700" fill="#c93a3a" text-anchor="start">Planned</text>
+<circle cx="1611" cy="831" r="4" fill="#172033"/>
+<text x="1624" y="838" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Compare every number</text>
+<text x="1624" y="865" font-size="20" font-weight="400" fill="#172033" text-anchor="start">and clause with its</text>
+<text x="1624" y="892" font-size="20" font-weight="400" fill="#172033" text-anchor="start">source</text>
+<circle cx="1611" cy="912" r="4" fill="#172033"/>
+<text x="1624" y="919" font-size="20" font-weight="400" fill="#172033" text-anchor="start">No match: do not show it</text>
+<path d="M1738.0 750 L1738.0 777" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="20" y="978" width="1880" height="86" rx="18" fill="#12264a"/>
+<text x="40" y="1012" font-size="20" font-weight="700" fill="#9fc0ff" text-anchor="start">WHAT STAYS THE SAME</text>
+<text x="40" y="1046" font-size="22" font-weight="400" fill="#fff" text-anchor="start">Amounts come from code, not AI.  The database is read-only.  Answers name their source.  Personal data is hidden by role.  Customers see only their own claims.</text>
+</svg>

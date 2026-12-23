@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 972" width="1920" height="972" font-family="Inter, 'Segoe UI', Arial, sans-serif"><title>RAG stage 3: find the right clauses</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5870"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563d9"/></marker><filter id="s" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#172033" flood-opacity=".14"/></filter></defs>
+<rect width="1920" height="100%" fill="#fff"/><rect width="1920" height="78" fill="#12264a"/>
+<text x="40" y="51" font-size="32" font-weight="700" fill="#fff" text-anchor="start">RAG stage 3 of 4: find the right clauses</text>
+<text x="1880" y="50" font-size="21" font-weight="400" fill="#cfdcf5" text-anchor="end">Example: “Will my claim be paid if I was drunk while driving?”</text>
+<rect x="20.0" y="104" width="347.2" height="558" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M20.0 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
+<circle cx="54.0" cy="146" r="17" fill="#6d47cf"/>
+<text x="54.0" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">7a</text>
+<text x="80.0" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Allowed rules</text>
+<text x="38.0" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Keeps only rules in force on</text>
+<text x="38.0" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">the date, from LaneSure, that</text>
+<text x="38.0" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">this role may see.</text>
+<rect x="30.0" y="269" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="40.0" y="294" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="40.0" y="321" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The labels from step 3</text>
+<rect x="30.0" y="369" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="40.0" y="394" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="40.0" y="421" font-size="20" font-weight="400" fill="#172033" text-anchor="start">722 chunks</text>
+<text x="40.0" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Role: customer</text>
+<text x="40.0" y="475" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Date: 18 December 2026</text>
+<rect x="30.0" y="496" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
+<text x="40.0" y="521" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
+<text x="40.0" y="548" font-size="20" font-weight="600" fill="#172033" text-anchor="start">661 chunks to search</text>
+<rect x="403.2" y="104" width="347.2" height="558" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M403.2 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
+<circle cx="437.2" cy="146" r="17" fill="#6d47cf"/>
+<text x="437.2" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">7b</text>
+<text x="463.2" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Everyday words</text>
+<text x="421.2" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Adds the words the papers</text>
+<text x="421.2" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">print. Drops small words</text>
+<text x="421.2" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">such as “i” and “was”.</text>
+<rect x="413.2" y="269" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="423.2" y="294" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="423.2" y="321" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Our own word table,</text>
+<text x="423.2" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">words.py. No AI</text>
+<rect x="413.2" y="369" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="423.2" y="394" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="423.2" y="421" font-size="20" font-weight="400" fill="#172033" text-anchor="start">“drunk”</text>
+<rect x="413.2" y="496" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
+<text x="423.2" y="521" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
+<text x="423.2" y="548" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Words added:</text>
+<text x="423.2" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">influence, alcohol, driver</text>
+<path d="M367.2 152 L399.2 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="786.4" y="104" width="347.2" height="558" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M786.4 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
+<circle cx="820.4" cy="146" r="17" fill="#6d47cf"/>
+<text x="820.4" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">7c</text>
+<text x="846.4" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Word search</text>
+<text x="804.4" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Scores each chunk by the</text>
+<text x="804.4" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">words it shares. Rare words</text>
+<text x="804.4" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">count for more.</text>
+<rect x="796.4" y="269" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="806.4" y="294" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="806.4" y="321" font-size="20" font-weight="400" fill="#172033" text-anchor="start">BM25, from the</text>
+<text x="806.4" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">rank-bm25 library</text>
+<rect x="796.4" y="369" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="806.4" y="394" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="806.4" y="421" font-size="20" font-weight="400" fill="#172033" text-anchor="start">claim, paid, drunk, while,</text>
+<text x="806.4" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">driving, influence,</text>
+<text x="806.4" y="475" font-size="20" font-weight="400" fill="#172033" text-anchor="start">alcohol, driver</text>
+<rect x="796.4" y="496" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
+<text x="806.4" y="521" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
+<text x="806.4" y="548" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Clause E2 scores 21.0,</text>
+<text x="806.4" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">the highest of all</text>
+<path d="M750.4 152 L782.4 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="1169.6" y="104" width="347.2" height="558" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M1169.6 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
+<circle cx="1203.6" cy="146" r="17" fill="#6d47cf"/>
+<text x="1203.6" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">8a</text>
+<text x="1229.6" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Weight</text>
+<text x="1187.6" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Score × weight of the type of</text>
+<text x="1187.6" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">paper. The best 10 are kept.</text>
+<rect x="1179.6" y="269" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="1189.6" y="294" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="1189.6" y="321" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Fixed weights: policy 1.3,</text>
+<text x="1189.6" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">manual 1.2, FAQ 0.6</text>
+<rect x="1179.6" y="369" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="1189.6" y="394" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="1189.6" y="421" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Clause E2: 21.0</text>
+<rect x="1179.6" y="496" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
+<text x="1189.6" y="521" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
+<text x="1189.6" y="548" font-size="20" font-weight="600" fill="#172033" text-anchor="start">21.0 × 1.3 = 27.3</text>
+<text x="1189.6" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Clause E2 is number 1</text>
+<path d="M1133.6 152 L1165.6 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="1552.8" y="104" width="347.2" height="558" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M1552.8 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
+<circle cx="1586.8" cy="146" r="17" fill="#6d47cf"/>
+<text x="1586.8" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">8b</text>
+<text x="1612.8" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Linked clauses</text>
+<text x="1570.8" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Adds the clauses next to the</text>
+<text x="1570.8" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">best three, and any rule or</text>
+<text x="1570.8" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">term they refer to.</text>
+<rect x="1562.8" y="269" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="1572.8" y="294" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="1572.8" y="321" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Fixed rules, no AI</text>
+<rect x="1562.8" y="369" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="1572.8" y="394" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="1572.8" y="421" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The best 10 chunks</text>
+<rect x="1562.8" y="496" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
+<text x="1572.8" y="521" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
+<text x="1572.8" y="548" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Clause E3 is added, from</text>
+<text x="1572.8" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">3 versions of the policy</text>
+<text x="1572.8" y="602" font-size="20" font-weight="600" fill="#172033" text-anchor="start">13 chunks go to the AI</text>
+<text x="1572.8" y="629" font-size="20" font-weight="600" fill="#172033" text-anchor="start">(20 at most)</text>
+<path d="M1516.8 152 L1548.8 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="20" y="686" width="1880" height="262" rx="18" fill="#f7f8fa" stroke="#d3d8e2" stroke-width="2"/>
+<text x="40" y="722" font-size="22" font-weight="700" fill="#12264a" text-anchor="start">What the search found</text>
+<text x="1880" y="722" font-size="19" font-weight="400" fill="#4a5870" text-anchor="end">The three policy versions (v3, v4, v5) print these clauses in the same words, so they score the same</text>
+<text x="40" y="760" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Clause E2</text>
+<text x="150" y="760" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Loss or damage while the driver is under the influence of alcohol or drugs</text>
+<text x="1080" y="760" font-size="20" font-weight="700" fill="#172033" text-anchor="end">21.0 × 1.3</text>
+<rect x="1100" y="743" width="682" height="22" rx="4" fill="#6d47cf"/>
+<text x="1792.5" y="760" font-size="20" font-weight="700" fill="#172033" text-anchor="start">27.3</text>
+<text x="40" y="796" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Clause F6</text>
+<text x="150" y="796" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Documents needed are the claim form, the driving licence of the driver …</text>
+<text x="1080" y="796" font-size="20" font-weight="400" fill="#172033" text-anchor="end">9.5 × 1.3</text>
+<rect x="1100" y="779" width="310" height="22" rx="4" fill="#b9a9e6"/>
+<text x="1420.0" y="796" font-size="20" font-weight="700" fill="#172033" text-anchor="start">12.4</text>
+<text x="40" y="832" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Clause E1</text>
+<text x="150" y="832" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Driven by a person who does not hold a valid driving licence</text>
+<text x="1080" y="832" font-size="20" font-weight="400" fill="#172033" text-anchor="end">8.9 × 1.3</text>
+<rect x="1100" y="815" width="290" height="22" rx="4" fill="#b9a9e6"/>
+<text x="1400.0" y="832" font-size="20" font-weight="700" fill="#172033" text-anchor="start">11.6</text>
+<text x="40" y="868" font-size="20" font-weight="700" fill="#172033" text-anchor="start">Clause G2</text>
+<text x="150" y="868" font-size="20" font-weight="400" fill="#172033" text-anchor="start">If a claim is paid, the no claim bonus at the next renewal is nil</text>
+<text x="1080" y="868" font-size="20" font-weight="400" fill="#172033" text-anchor="end">5.8 × 1.3</text>
+<rect x="1100" y="851" width="188" height="22" rx="4" fill="#b9a9e6"/>
+<text x="1297.5" y="868" font-size="20" font-weight="700" fill="#172033" text-anchor="start">7.5</text>
+<text x="40" y="920" font-size="20" font-weight="700" fill="#6d47cf" text-anchor="start">Without step 7b, clause E2 was only number 19, and clause G2, about the bonus, came first.</text>
+</svg>

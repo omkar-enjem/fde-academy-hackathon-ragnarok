@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 686" width="1920" height="686" font-family="Inter, 'Segoe UI', Arial, sans-serif"><title>RAG stage 1: from files to labelled chunks</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5870"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563d9"/></marker><filter id="s" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#172033" flood-opacity=".14"/></filter></defs>
+<rect width="1920" height="100%" fill="#fff"/><rect width="1920" height="78" fill="#12264a"/>
+<text x="40" y="51" font-size="32" font-weight="700" fill="#fff" text-anchor="start">RAG stage 1 of 4: from files to labelled chunks</text>
+<text x="1880" y="50" font-size="21" font-weight="400" fill="#cfdcf5" text-anchor="end">Example: “Will my claim be paid if I was drunk while driving?”</text>
+<rect x="20.0" y="104" width="443.0" height="558" rx="12" fill="#fff" stroke="#2563d9" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M20.0 116a12 12 0 0 1 12 -12h419.0a12 12 0 0 1 12 12z" fill="#2563d9"/>
+<circle cx="54.0" cy="146" r="17" fill="#2563d9"/>
+<text x="54.0" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="80.0" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Ingestion</text>
+<text x="38.0" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Each type of file has its own</text>
+<text x="38.0" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">reader. Scans and audio were read</text>
+<text x="38.0" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">once, and their text is kept.</text>
+<rect x="30.0" y="269" width="423.0" height="92" rx="8" fill="#f4f6f9"/>
+<text x="40.0" y="294" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="40.0" y="321" font-size="20" font-weight="400" fill="#172033" text-anchor="start">pypdf (PDF), openpyxl (Excel),</text>
+<text x="40.0" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Whisper (audio, read in advance)</text>
+<rect x="30.0" y="369" width="423.0" height="119" rx="8" fill="#f4f6f9"/>
+<text x="40.0" y="394" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="40.0" y="421" font-size="20" font-weight="400" fill="#172033" text-anchor="start">15_Policy_Wording_</text>
+<text x="40.0" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Private_Car_v5.pdf</text>
+<rect x="30.0" y="496" width="423.0" height="146" rx="8" fill="#eef4ff"/>
+<text x="40.0" y="521" font-size="18" font-weight="700" fill="#2563d9" text-anchor="start">Comes out</text>
+<text x="40.0" y="548" font-size="20" font-weight="600" fill="#172033" text-anchor="start">The plain text of the policy</text>
+<rect x="499.0" y="104" width="443.0" height="558" rx="12" fill="#fff" stroke="#2563d9" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M499.0 116a12 12 0 0 1 12 -12h419.0a12 12 0 0 1 12 12z" fill="#2563d9"/>
+<circle cx="533.0" cy="146" r="17" fill="#2563d9"/>
+<text x="533.0" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="559.0" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Chunking</text>
+<text x="517.0" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The text is cut at each clause or</text>
+<text x="517.0" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">section number, so one chunk</text>
+<text x="517.0" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">holds one rule.</text>
+<rect x="509.0" y="269" width="423.0" height="92" rx="8" fill="#f4f6f9"/>
+<text x="519.0" y="294" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="519.0" y="321" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Fixed patterns (regular</text>
+<text x="519.0" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">expressions), no AI</text>
+<rect x="509.0" y="369" width="423.0" height="119" rx="8" fill="#f4f6f9"/>
+<text x="519.0" y="394" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="519.0" y="421" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The plain text of the policy</text>
+<rect x="509.0" y="496" width="423.0" height="146" rx="8" fill="#eef4ff"/>
+<text x="519.0" y="521" font-size="18" font-weight="700" fill="#2563d9" text-anchor="start">Comes out</text>
+<text x="519.0" y="548" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Clause E2: “Loss or damage</text>
+<text x="519.0" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">while the driver is under the</text>
+<text x="519.0" y="602" font-size="20" font-weight="600" fill="#172033" text-anchor="start">influence of alcohol or drugs.”</text>
+<path d="M463.0 152 L495.0 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="978.0" y="104" width="443.0" height="558" rx="12" fill="#fff" stroke="#2563d9" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M978.0 116a12 12 0 0 1 12 -12h419.0a12 12 0 0 1 12 12z" fill="#2563d9"/>
+<circle cx="1012.0" cy="146" r="17" fill="#2563d9"/>
+<text x="1012.0" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="1038.0" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Labels (metadata)</text>
+<text x="996.0" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Each chunk gets labels, from the</text>
+<text x="996.0" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">file’s name, its folder and</text>
+<text x="996.0" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">its text.</text>
+<rect x="988.0" y="269" width="423.0" height="92" rx="8" fill="#f4f6f9"/>
+<text x="998.0" y="294" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="998.0" y="321" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Fixed rules, no AI</text>
+<rect x="988.0" y="369" width="423.0" height="119" rx="8" fill="#f4f6f9"/>
+<text x="998.0" y="394" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="998.0" y="421" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Clause E2</text>
+<rect x="988.0" y="496" width="423.0" height="146" rx="8" fill="#eef4ff"/>
+<text x="998.0" y="521" font-size="18" font-weight="700" fill="#2563d9" text-anchor="start">Comes out</text>
+<text x="998.0" y="548" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Type: policy wording, v5</text>
+<text x="998.0" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Status: in force</text>
+<text x="998.0" y="602" font-size="20" font-weight="600" fill="#172033" text-anchor="start">From: 15 December 2026</text>
+<text x="998.0" y="629" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Who may see it: everyone</text>
+<path d="M942.0 152 L974.0 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="1457.0" y="104" width="443.0" height="558" rx="12" fill="#fff" stroke="#2563d9" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M1457.0 116a12 12 0 0 1 12 -12h419.0a12 12 0 0 1 12 12z" fill="#2563d9"/>
+<circle cx="1491.0" cy="146" r="17" fill="#2563d9"/>
+<text x="1491.0" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="1517.0" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Search index</text>
+<text x="1475.0" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">All chunks and labels are kept</text>
+<text x="1475.0" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">together. They are built again</text>
+<text x="1475.0" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">when a file is changed.</text>
+<rect x="1467.0" y="269" width="423.0" height="92" rx="8" fill="#f4f6f9"/>
+<text x="1477.0" y="294" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="1477.0" y="321" font-size="20" font-weight="400" fill="#172033" text-anchor="start">One Python file, index.pkl.</text>
+<text x="1477.0" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">No vector database</text>
+<rect x="1467.0" y="369" width="423.0" height="119" rx="8" fill="#f4f6f9"/>
+<text x="1477.0" y="394" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="1477.0" y="421" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Labelled chunks from</text>
+<text x="1477.0" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">every file</text>
+<rect x="1467.0" y="496" width="423.0" height="146" rx="8" fill="#eef4ff"/>
+<text x="1477.0" y="521" font-size="18" font-weight="700" fill="#2563d9" text-anchor="start">Comes out</text>
+<text x="1477.0" y="548" font-size="20" font-weight="600" fill="#172033" text-anchor="start">722 chunks from 107 files</text>
+<path d="M1421.0 152 L1453.0 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+</svg>

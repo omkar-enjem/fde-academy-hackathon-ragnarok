@@ -26,7 +26,8 @@ Designed 19 December 2026, brought in line with the code on 23 December 2026. Se
 
 - **Ranking (step 8) is done by fixed rules.** There is no separate reranking model: each match score is multiplied by a weight for the type of document, the best 10 clauses are kept, and the clauses they refer to are added (section 5).
 - **`POST /ask` has no login,** because the scoring tool sends the ID and role itself. The login protects the web page only (Decision 11).
-- The picture is drawn by `tools/draw_architecture.py`, which writes `docs/architecture.svg`. `docs/architecture.png` is a copy of it as an image.
+- The picture is drawn by `tools/draw_architecture.py`, which writes `docs/architecture.svg`, the picture of planned work in section 14, and the four RAG stage pictures. `docs/architecture.png` is a copy of it as an image.
+- **The RAG, stage by stage:** the [README](../README.md#inside-the-rag-stage-by-stage) follows one real question through every step, with the words added, the scores and the clause chosen.
 
 The three small pictures below show the details, in the order things happen.
 
@@ -264,3 +265,33 @@ A small web page at `/` uses the browser's Web Speech API to turn speech into th
 | Voice | Deepgram / ElevenLabs, Hinglish | Browser Web Speech API | Accent and Hinglish accuracy |
 | Hosting | Container with autoscaling + secrets manager | Vercel Python function + env vars | Background jobs |
 | Monitoring | OpenTelemetry + alerts + audit log | A record of each answer's model, time, tokens and cost, and a report script | Production observability |
+
+## 14. What comes next (planned, not built)
+
+![Today and planned for ten parts. Around the assistant: ways to ask, sign-in and limits, memory, testing and watching. Inside the RAG: ingestion, chunks and labels, retrieval, ranking, AI writing, answer checks](future_architecture.png)
+
+Section 13 compares tools. This section lists what we would add to the app. None of it is built, and none of it is a hackathon requirement.
+
+**Around the assistant, in the order we would build it:**
+
+| Order | Planned | Limit today | What it needs |
+|---|---|---|---|
+| 1 | A limit on questions per user and per IP address, and abuse checks | Anyone with the link can use up the day's free AI quota | A shared counter, because Vercel can run several copies of the app |
+| 2 | Company sign-in (SSO) for staff, a one-time code (OTP) for customers | A demo username and password on the page. `/ask` trusts the role it is sent, because the scorer calls it that way | A sign-in service, and `/ask` closed to unsigned callers |
+| 3 | A shared cache and a conversation store, both with an expiry time (TTL) | Up to 500 AI answers, and the last claim discussed, are held in the running app. They have no expiry time and are lost at a restart | A small outside store. Saved answers stay separate for each person and role, and are cleared when a rule changes |
+| 4 | An audit log, a dashboard and alerts | Each AI answer's model, time and tokens are recorded, and a script prints a report. Nobody is alerted | A log that cannot be edited, with personal data masked |
+| 5 | WhatsApp and phone calls | The web page, by typing or by voice, and `POST /ask` | Sign-in first (order 2), then a connection for each channel. The rules and checks stay the same |
+
+**Inside the RAG (numbers as in the picture in section 2):**
+
+| Part | Today | Planned | How we would know it helps |
+|---|---|---|---|
+| 1. Ingestion | Each file type has its own reader. A new scan or recording needs a manual step | New scans are read automatically, and a person checks unclear pages | Readings compared with pages a person has typed out |
+| 2, 3. Chunks and labels | One rule per chunk, with dates, status and access. Readings of scans and audio are saved by file, but any changed file rebuilds the whole index | Rebuild only the files that changed. A person approves new labels, such as "in force", before use | The same index as a full rebuild |
+| 7. Retrieval | Keywords and a table of everyday words. On 40 new everyday wordings, the right clause reached the AI 34 times | Keyword search combined with search by meaning. A small embedding model was tried on 23 December and did not help reliably (Decision 2), so it needs a larger test first | More right clauses in the top 5 on questions nobody tuned for |
+| 8. Ranking | Fixed weights by document type, best 10 kept, then the clauses they refer to | A reranking model for the final order | The right clause is first more often than today's 70%, without slow answers |
+| 9. AI writes | Free AI models take turns, with backups. If none replies, the best clause is quoted | A model with a guaranteed limit for real customers, with the free ones as backup | No question ends without a written answer |
+| 9, 10. Answer checks | A reply that uses a replaced limit is passed over, and sources are always real excerpts. Not every number is compared with its source | Compare every number and clause in an AI answer with its source, and do not show one that has no match | Wrong numbers planted on purpose are caught |
+| Testing | 20 search questions, and extra sets of reworded ones, run by hand | A larger set, run on every change | A drop in the score stops the change |
+
+What would not change: amounts come from code and not from AI, the database is read-only, personal data is hidden by role, and customers see only their own claims.

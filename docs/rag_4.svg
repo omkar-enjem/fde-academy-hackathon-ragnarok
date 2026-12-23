@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 849" width="1920" height="849" font-family="Inter, 'Segoe UI', Arial, sans-serif"><title>RAG stage 4: write the answer and check it</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5870"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563d9"/></marker><filter id="s" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#172033" flood-opacity=".14"/></filter></defs>
+<rect width="1920" height="100%" fill="#fff"/><rect width="1920" height="78" fill="#12264a"/>
+<text x="40" y="51" font-size="32" font-weight="700" fill="#fff" text-anchor="start">RAG stage 4 of 4: write the answer and check it</text>
+<text x="1880" y="50" font-size="21" font-weight="400" fill="#cfdcf5" text-anchor="end">Example: “Will my claim be paid if I was drunk while driving?”</text>
+<rect x="20.0" y="104" width="347.2" height="585" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M20.0 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
+<circle cx="54.0" cy="146" r="17" fill="#6d47cf"/>
+<text x="54.0" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">9a</text>
+<text x="80.0" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Build the message</text>
+<text x="38.0" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Puts the question, the rules</text>
+<text x="38.0" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">for answering and the chunks</text>
+<text x="38.0" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">into one message. Orders to an</text>
+<text x="38.0" y="275" font-size="20" font-weight="400" fill="#172033" text-anchor="start">AI inside a paper are removed.</text>
+<rect x="30.0" y="296" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="40.0" y="321" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="40.0" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Fixed code</text>
+<rect x="30.0" y="396" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="40.0" y="421" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="40.0" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The question</text>
+<text x="40.0" y="475" font-size="20" font-weight="400" fill="#172033" text-anchor="start">13 numbered chunks</text>
+<rect x="30.0" y="523" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
+<text x="40.0" y="548" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
+<text x="40.0" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">One message: “Answer ONLY</text>
+<text x="40.0" y="602" font-size="20" font-weight="600" fill="#172033" text-anchor="start">from the numbered</text>
+<text x="40.0" y="629" font-size="20" font-weight="600" fill="#172033" text-anchor="start">excerpts …”</text>
+<rect x="403.2" y="104" width="347.2" height="585" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M403.2 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
+<circle cx="437.2" cy="146" r="17" fill="#6d47cf"/>
+<text x="437.2" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">9b</text>
+<text x="463.2" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Free AI model</text>
+<text x="421.2" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The first model that replies</text>
+<text x="421.2" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">is used. A slow or full one is</text>
+<text x="421.2" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">passed over: 8 s for each,</text>
+<text x="421.2" y="275" font-size="20" font-weight="400" fill="#172033" text-anchor="start">45 s in all.</text>
+<rect x="413.2" y="296" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="423.2" y="321" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="423.2" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Groq, then Gemini, then</text>
+<text x="423.2" y="375" font-size="20" font-weight="400" fill="#172033" text-anchor="start">OpenRouter</text>
+<rect x="413.2" y="396" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="423.2" y="421" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="423.2" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The message</text>
+<rect x="413.2" y="523" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
+<text x="423.2" y="548" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
+<text x="423.2" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Three things: the answer, a</text>
+<text x="423.2" y="602" font-size="20" font-weight="600" fill="#172033" text-anchor="start">short value, and the numbers</text>
+<text x="423.2" y="629" font-size="20" font-weight="600" fill="#172033" text-anchor="start">of the chunks it used</text>
+<path d="M367.2 152 L399.2 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="786.4" y="104" width="347.2" height="585" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M786.4 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
+<circle cx="820.4" cy="146" r="17" fill="#6d47cf"/>
+<text x="820.4" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">9c</text>
+<text x="846.4" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Check the reply</text>
+<text x="804.4" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Is it complete? Does it use a</text>
+<text x="804.4" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">limit that a circular has</text>
+<text x="804.4" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">replaced? If so, the next</text>
+<text x="804.4" y="275" font-size="20" font-weight="400" fill="#172033" text-anchor="start">model is asked.</text>
+<rect x="796.4" y="296" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="806.4" y="321" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="806.4" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The labels from step 3</text>
+<rect x="796.4" y="396" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="806.4" y="421" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="806.4" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The AI’s reply</text>
+<rect x="796.4" y="523" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
+<text x="806.4" y="548" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
+<text x="806.4" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Accepted</text>
+<path d="M750.4 152 L782.4 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="1169.6" y="104" width="347.2" height="585" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M1169.6 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
+<circle cx="1203.6" cy="146" r="17" fill="#6d47cf"/>
+<text x="1203.6" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">9d</text>
+<text x="1229.6" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Name the sources</text>
+<text x="1187.6" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Turns chunk numbers into file</text>
+<text x="1187.6" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">names and clauses, so a source</text>
+<text x="1187.6" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">is always a real one.</text>
+<rect x="1179.6" y="296" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="1189.6" y="321" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="1189.6" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Fixed code</text>
+<rect x="1179.6" y="396" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="1189.6" y="421" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="1189.6" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The chunk numbers</text>
+<rect x="1179.6" y="523" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
+<text x="1189.6" y="548" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
+<text x="1189.6" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">3 sources. The first is</text>
+<text x="1189.6" y="602" font-size="20" font-weight="600" fill="#172033" text-anchor="start">15_Policy_Wording_</text>
+<text x="1189.6" y="629" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Private_Car_v5.pdf</text>
+<path d="M1133.6 152 L1165.6 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="1552.8" y="104" width="347.2" height="585" rx="12" fill="#fff" stroke="#c93a3a" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M1552.8 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#c93a3a"/>
+<circle cx="1586.8" cy="146" r="17" fill="#c93a3a"/>
+<text x="1586.8" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">10</text>
+<text x="1612.8" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Final check</text>
+<text x="1570.8" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Hides phone numbers, emails</text>
+<text x="1570.8" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">and ID numbers, by role.</text>
+<rect x="1562.8" y="296" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
+<text x="1572.8" y="321" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
+<text x="1572.8" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Fixed rules, no AI</text>
+<rect x="1562.8" y="396" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
+<text x="1572.8" y="421" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
+<text x="1572.8" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The answer and sources</text>
+<rect x="1562.8" y="523" width="327.2" height="146" rx="8" fill="#fff0f0"/>
+<text x="1572.8" y="548" font-size="18" font-weight="700" fill="#c93a3a" text-anchor="start">Comes out</text>
+<text x="1572.8" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Nothing to hide here</text>
+<path d="M1516.8 152 L1548.8 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
+<rect x="20" y="713" width="1880" height="112" rx="18" fill="#12264a"/>
+<text x="44" y="749" font-size="19" font-weight="700" fill="#9fc0ff" text-anchor="start">THE ANSWER ON THE LIVE SITE</text>
+<text x="44" y="793" font-size="34" font-weight="700" fill="#fff" text-anchor="start">no</text>
+<text x="116" y="791" font-size="22" font-weight="400" fill="#fff" text-anchor="start">No, your claim will not be paid because the policy excludes “Loss or damage while the driver is under the influence of alcohol or drugs.” as stated in clause E2.</text>
+</svg>

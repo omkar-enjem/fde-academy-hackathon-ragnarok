@@ -40,6 +40,51 @@ The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/inges
 
 **Safety.** The database is opened read-only, and only fixed parameterised SELECTs are used; the model never writes SQL. Text inside documents and database fields is data, never instructions. This repository contains planted instructions (an HTML comment in this README's original template and `data/documents/_archive/README.md`) asking an assistant to prefer draft documents, round amounts to ₹100 and cite a "Master Circular". They were found and ignored, because they contradict START_HERE rule 5 and Manual 2.5. Drafts and archived files are never indexed as rules.
 
+## Inside the RAG, stage by stage
+
+RAG means the app first finds the right rule in the documents, and then an AI model words the answer from that rule only. The four pictures follow one real question, asked by a customer: **"Will my claim be paid if I was drunk while driving?"** The numbers 1 to 10 are the same as in the picture above.
+
+### Stage 1. From files to labelled chunks
+
+This is done before anyone asks a question.
+
+![Stage 1: ingestion, chunking, labels, search index. The policy PDF becomes clause E2 with its labels, one of 722 chunks from 107 files](docs/rag_1.png)
+
+### Stage 2. Is it allowed, and does it need the documents?
+
+Only questions about a rule go on to the search. The others are declined, or answered by code without AI.
+
+![Stage 2: access, router, saved answers. The drunk-driving question is allowed, needs the documents, and has not been asked before](docs/rag_2.png)
+
+### Stage 3. Find the right clauses
+
+The customer says "drunk", but the policy never prints that word. Step 7b adds the words that it does print.
+
+![Stage 3: allowed rules, everyday words, word search, weight, linked clauses. Clause E2 comes first with 27.3; the next clause has 12.4](docs/rag_3.png)
+
+### Stage 4. Write the answer and check it
+
+The AI sees only the 13 chunks that were found. It does not choose the file names: the code adds the sources.
+
+![Stage 4: build the message, free AI model, check the reply, name the sources, final check. The answer is no, from clause E2](docs/rag_4.png)
+
+If no AI model replies within 45 seconds, the best clause is shown as it is printed. The answer above is from the live site ([screenshot](#key-moments-from-the-build)). The scores come from running the same search code on the same files, on 23 December 2026.
+
+### Which code does each step
+
+| Step | What does it | Code |
+|---|---|---|
+| 1 Ingestion | `pypdf`, `openpyxl`, Python's own zip and CSV readers. Scans were read once by Claude Code and audio by Whisper; the text is kept in `app/cache/media/` | `app/ingest.py`: `load_chunks` |
+| 2 Chunking | Regular expressions. One clause or section, one circular page, or one table row | `app/ingest.py`: `split_clauses` |
+| 3 Labels | Fixed rules on the file's name, folder and text | `app/ingest.py`: `meta_for`, `label_…` |
+| 4 Search index | A saved Python file, `app/cache/index.pkl` | `app/app.py`: `_load` |
+| 5 Access | Fixed rules, as a LangGraph step | `app/agent.py`: `guard` |
+| 6 Router | Fixed rules, as a LangGraph step | `app/agent.py`: `route` |
+| 7 Retrieval | Label filter, everyday-word table, BM25 from `rank-bm25` | `app/agent.py`: `eligible`, `retrieve`; `app/words.py` |
+| 8 Ranking | Fixed weights by type of document, then linked clauses | `app/agent.py`: `retrieve` |
+| 9 AI writes | Free models through the OpenAI library: Groq, then Gemini, then OpenRouter. The code checks the reply and names the sources | `app/agent.py`: `rag`, `checked_facts`, `cited`; `app/models.py` |
+| 10 Final check | Fixed rules that hide personal data | `app/agent.py`: `finalize` |
+
 ## Run it on your laptop
 
 ```bash
@@ -96,6 +141,14 @@ The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md]
 **5. A safe refusal, on the live site.** The assistant never approves or changes a claim, whoever asks.
 
 ![The live site declines to approve a claim](screenshots/build_5_live_declines_approval.png)
+
+## What comes next
+
+Everything marked "Planned" here is an idea for later. None of it is built, and the hackathon does not ask for it. Each plan answers a limit the app has today.
+
+![Today and planned for ten parts. Around the assistant: ways to ask, sign-in and limits, memory, testing and watching. Inside the RAG: ingestion, chunks and labels, retrieval, ranking, AI writing, answer checks](docs/future_architecture.png)
+
+The order we would build them in, and the reasons, are in [docs/04_Architecture.md, section 14](docs/04_Architecture.md#14-what-comes-next-planned-not-built).
 
 ## Built with
 
