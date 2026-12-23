@@ -107,11 +107,12 @@ class Models:
             waits = [(m, w) for m, w in waits if m[0] != OPENROUTER and w <= SHORT_WAIT]
         return min(waits, key=lambda x: x[1]) if waits else (ready, 0.0)
 
-    def ask(self, messages, usable):
-        """(reply text or None, record). `usable(text)` says whether a reply can be used."""
+    def ask(self, messages, usable, rows=None, deadline=None):
+        """(reply text or None, record). `usable(text)` says whether a reply can be used. `rows` and `deadline` replace the
+        usual models and time limit."""
         now = time.monotonic
         began = last_start = now()
-        order = self.rows or chain()
+        order = rows or self.rows or chain()
         done, tries, left = queue.Queue(), [], list(order)
 
         def start(entry):
@@ -140,7 +141,7 @@ class Models:
 
         text, winner, running, start_next = None, None, 0, True
         while not winner:
-            remaining = DEADLINE - (now() - began)
+            remaining = (deadline or DEADLINE) - (now() - began)
             entry, wait = self.pick(left) if left else (None, 0.0)
             if remaining <= 0 or (not running and (entry is None or wait >= remaining)):
                 break
