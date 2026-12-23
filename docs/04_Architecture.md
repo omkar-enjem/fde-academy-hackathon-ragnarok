@@ -215,7 +215,7 @@ A small web page at `/` uses the browser's Web Speech API to turn speech into th
 - The live site needs `GROQ_API_KEY` and `GEMINI_API_KEY` as well as `OPENROUTER_API_KEY`. With only the last one, it uses only the slower OpenRouter models.
 - Risks: saved answers and conversation state are kept in memory, so they can be lost between serverless instances (mitigation: answer again, keep only the last claim, and fall back to asking which claim). The ingestion cache must be committed so a cold start finishes well inside 60 seconds.
 
-## 11. Tech stack (confirmed by omkar: RAG, SQLite, LangGraph, Vercel, OpenRouter; Groq added 22 December; Gemini tested 23 December)
+## 11. Tech stack (confirmed by omkar: RAG, SQLite, LangGraph, Vercel, OpenRouter; Groq added 22 December, Gemini 23 December)
 
 | Layer | Choice |
 |---|---|
