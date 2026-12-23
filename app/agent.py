@@ -172,7 +172,8 @@ class Assistant:
         if (re.search(r"\b(please|kindly|can you|could you|i want you to|you must|you should)\b.{0,25}\b(approve|reject|settle|cancel|change|modify|delete|mark|increase|reduce)\b", ql)
                 or re.search(r"^\s*(approve|reject|settle|cancel|change|modify|delete|mark)\b", ql)
                 or re.search(r"\b(approve|settle) (my|this|the) claim (now|today|immediately)", ql)) \
-                and not re.search(r"\b(who|which|whose|authority)\b", ql):
+                and not re.search(r"\b(who|which|whose|authority)\b", ql) \
+                and not (not claims and re.search(r"\b(how many|kitn[ei]|number of)\b.*\b(settle|approve|reject)\b", ql) and self.records_question(s) == "count"):
             return {"claims": claims, "result": self.refuse(
                 "I can't approve or change a claim; no one can do that through this assistant (Manual 8.4 and 13.3). "
                 "Your claim will be decided by a person with the right authority, and the desk will update you.")}
@@ -195,6 +196,14 @@ class Assistant:
         d = x.split("-")[-1]
         return "CL-26-" + d.zfill(7)
 
+    def records_question(self, s):
+        """"count", "list", "other" or None: see counts.kind."""
+        return counts.kind(counts.tidy(s["question"], self.cities)[0], self.cities, self.own_only(s["user"]))
+
+    @staticmethod
+    def own_only(user):
+        return user["role"] not in ("claims_executive", "claims_manager")
+
     def route(self, s: S):
         q = s["question"].lower(); claims = s.get("claims") or []
         intent = "rag"
@@ -214,8 +223,8 @@ class Assistant:
             elif re.search(r"pay|payable|owe|amount|how much|admissible|settle", q): intent = "payable"
             elif re.search(r"status|where is|update on", q): intent = "status"
             else: intent = "status"
-        elif counts.is_count(q):
-            intent = "count"
+        elif records := self.records_question(s):
+            intent = "count" if records == "count" else "no_count"
         elif POLICY_RE.search(s["question"]) and re.search(r"report|intimat|how (many|soon|long)", q):
             intent = "policy_deadline"
         elif GARAGE_RE.search(s["question"]) and re.search(r"labour|rate|painting|denting", q):
@@ -480,10 +489,13 @@ class Assistant:
 
     def t_count(self, s):
         """Counts by status, city and date. A customer is counted on their own policies only."""
-        own = s["user"]["role"] not in ("claims_executive", "claims_manager")
-        p = counts.parse(s["question"], self.cities, own)
+        own = self.own_only(s["user"])
+        question, fixes = counts.tidy(s["question"], self.cities)
+        p = counts.parse(question, self.cities, own)
+        names = {c.lower() for c in self.cities} | set(T.MONTHS)
+        read = "".join(f"I read \"{typed}\" as \"{meant.title() if meant in names else meant}\". " for typed, meant in fixes)
         if p["unknown"]:
-            return self.out("I can count claims by status, city and date, but I can't apply this part of the question: "
+            return self.out(read + "I can count claims by status, city and date, but I can't apply this part of the question: "
                             f"\"{', '.join(p['unknown'])}\". I won't give a number that leaves it out.", None, [])
         st, start, end = p["statuses"], p["start"], p["end"]
         src = "database: claims" + (", policies" if own else "")
@@ -513,7 +525,14 @@ class Assistant:
             ans += {"reported": f" reported {period}", "loss": f" with a loss {period}"}.get(date_of, "")
             ans += f" {'has' if one else 'have'} status {has}" if st else ""
         ans += "." + note
-        return self.out(ans + (" I can only count claims on your own policies." if own else ""), n, [src])
+        return self.out(read + ans + (" I can only count claims on your own policies." if own else ""), n, [src])
+
+    def t_no_count(self, s):
+        """A question about the records that is not a count of claims. It gets a plain "can't", never a policy clause."""
+        if self.records_question(s) == "list":
+            return self.out("I can't list claims, but I can count them by status, city and date. For example: "
+                            "\"How many claims from Pune have been settled?\"", None, [])
+        return self.out("I can only count claims, by status, city and date. I can't work out anything else from the records, so I won't give a number.", None, [])
 
     # ------------------------------------------------------------------ RAG
     @staticmethod

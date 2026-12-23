@@ -62,6 +62,7 @@ None of these needs a key except the last two.
 | `python eval/test_ai.py` | time limit, busy and broken models, saved answers, short answers, sources | 14 of 14 |
 | `python eval/test_labels.py` | withdrawn, replaced and overridden limits; endorsement and rate card dates | pass |
 | `python eval/test_counts.py` | "how many claims" in different wordings, dates and roles | 20 of 20 |
+| `python eval/test_count_wordings.py` | everyday wordings and typos of count questions, each asked by three roles; rule questions must still reach the documents | 76 of 76 (49 of them written before the fix) |
 | `python eval/test_data_issues.py` | wording versions, drafts, planted orders, warnings for staff, 815 stored amounts | 11 of 11 |
 | `python tools/run_local.py` | the 53 scenario questions without a server | needs a key for the 16 AI questions |
 | `python eval/model_matrix.py` | the 16 AI questions on each Groq model; `--compare` adds Gemini and OpenRouter | needs keys; 16 of 16 on five models (table below) |
