@@ -5,7 +5,7 @@
 guard     : role and ownership checks, refusals (before any data is read)
 route     : picks a deterministic tool for claim, policy, garage and count questions, or document RAG
 tool node : read-only SQL templates + calculators in tools.py
-rag node  : metadata filter -> BM25 -> cross-reference following -> a free AI model (models.py) words the answer
+rag node  : metadata filter -> everyday words (words.py) -> BM25 -> cross-reference following -> a free AI model (models.py) words the answer
 finalize  : masks contact details, drops instructions found in data, checks sources
 """
 import copy
@@ -22,6 +22,7 @@ from rank_bm25 import BM25Okapi
 import counts
 import models
 import tools as T
+import words
 
 CLAIM_RE = re.compile(r"CL-26-\d{6,7}")
 POLICY_RE = re.compile(r"LS-PC-26-\d{6}")
@@ -78,6 +79,8 @@ YES_NO_QUESTION_RE = re.compile(r"(^|[.,?!]\s*)(is|are|does|do|did|can|will|has|
 
 
 class Assistant:
+    everyday_words = True      # add the documents' words to the question before the search; eval/everyday.py switches it off to compare
+
     def __init__(self, chunks, db_path, memory=None):
         self.chunks = chunks
         self.db = T.DB(db_path)
@@ -540,6 +543,8 @@ class Assistant:
             pool = [c for c in pool if c["doc_type"] != "wording" or c["version"] == "v5"]
         toks = [stem_all(c["file"].split(".")[0].replace("_", " ") + " " + c["locator"] + " " + c["text"]) for c in pool]
         bm = BM25Okapi(toks, b=0.4)   # weaker length penalty: schedules and long clauses still rank
+        if self.everyday_words:
+            ql = words.without_filler(words.add_document_words(ql))
         scores = bm.get_scores(stem_all(ql))
         # authority ranking: wording > manual > sop > circular > others; FAQ and brochure last (Manual 2.1)
         boost = {"wording": 1.3, "addon_wording": 1.3, "manual": 1.2, "sop": 1.1, "addendum": 1.1, "rate_table": 1.1,

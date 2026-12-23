@@ -140,7 +140,7 @@ Authority is not a separate field. It follows from `doc_type`: wording and add-o
 ## 5. Retrieval
 
 1. **Filter first** on metadata: insurer is LaneSure, access allowed for the role, and in force on the date in the question (or 18 December 2026, the scenario date). Drafts, proposals, withdrawn rules and rules that have not started are left out, as are limits marked `no_effect`. Proposed or withdrawn endorsements and the 2027 rate card come back only when the question is about them. A question about the "current wording" sees only the newest version.
-2. **BM25** keyword search on clause chunks (`rank_bm25`), with word stemming and a small domain synonym list (for example "RC book" = registration certificate, "Nil Dep" = Zero Depreciation, Hinglish "kitna" = how much).
+2. **BM25** keyword search on clause chunks (`rank_bm25`), with word stemming and a small domain synonym list (for example "RC book" = registration certificate, "Nil Dep" = Zero Depreciation, Hinglish "kitna" = how much). A table of everyday words (`app/words.py`) adds the printed word next to the spoken one, such as "influence alcohol" for "drunk".
 3. **Weight by authority**: each score is multiplied by its document type, from 1.3 for the wording down to 0.6 for the FAQ and 0.5 for the brochure. The best 10 are kept.
 4. **Follow references**, up to 20 excerpts in all:
    - a manual section brings the endorsements that amend it, so E-07 is seen next to section 7.3

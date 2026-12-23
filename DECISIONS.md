@@ -11,7 +11,8 @@
 - **Context (19 December):** only an OpenRouter key; no embedding API key; Vercel bundle limits; one night.
 - **Options:** (a) dense embeddings with a vector store; (b) BM25 plus metadata (status, insurer, access, version) plus following endorsements, defined terms and neighbouring clauses.
 - **Chosen because:** on 20 labelled retrieval questions, recall@5 is 85% with expansion, against 75% without it. The hard cases are "rule in force" problems (draft vs approved, superseded circulars), which metadata filters fix and embeddings would not.
-- **Trade-off:** weaker on paraphrased questions; a synonym list carries some of that.
+- **Checked again on 23 December:** embeddings and AI rewording were measured against a table of everyday words (`app/words.py`). The table was kept: on 40 independent questions the deciding clause reached the AI 34 times instead of 30, with no extra request or wait. The gain from embeddings did not repeat on a fresh set (EVALUATION.md, Retrieval).
+- **Trade-off:** a word that is in neither the documents nor the table is still missed, so the table needs new words as people use them.
 - **Revisit when:** recall@5 on a larger eval set drops below 85%, or questions come in many languages.
 
 ## Decision 3: Read scans, images and audio once at build time, cache by file hash
