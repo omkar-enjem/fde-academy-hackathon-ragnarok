@@ -1,7 +1,7 @@
 """Demo login for the web page: three customers, one claims executive and one claims manager.
 
 It covers the page only. POST /ask stays open, because the hackathon's scorer sends the user in the request
-(hackathon/API.md). The sample password is simple on purpose: this shows the roles, it is not security.
+(hackathon/API.md). The login page shows the demo logins to everyone: this shows the roles, it is not security.
 The signed-in user is kept in a signed cookie, not in server memory, so it works on Vercel.
 """
 import base64
@@ -16,7 +16,7 @@ COOKIE = "lanesure_login"
 HOURS = 12
 
 # Passwords are kept as salted scrypt hashes. To change one, run: python app/login.py NEW-PASSWORD
-# and paste the line it prints in place of the old one.
+# and paste the line it prints in place of the old one. Change static/login.html too: it shows the password.
 ACCOUNTS = {
     "customer1": {"id": "CU-11738", "role": "customer", "name": "Meera Mehta",
         "password": "e4b1f3aafdc444c740306e220407b3cc:4e9ebeb6402c0549fa16774243566e2a038f45c450ac9e54288b6a6425f0b899bd627ed96833c90dcac905921a864f1a8d213068191751860ecdde120a9e8cc1"},

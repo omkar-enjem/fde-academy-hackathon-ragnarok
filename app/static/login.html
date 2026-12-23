@@ -10,14 +10,23 @@
   header { background:linear-gradient(90deg,#0d2a5c,#123d85); color:#fff; padding:12px 28px; display:flex; align-items:center; gap:12px; }
   .logo { width:30px; height:30px; border-radius:8px; background:#2f7bff; display:grid; place-items:center; font-weight:700; }
   header h1 { font-size:18px; margin:0; }
-  main { flex:1; display:grid; place-items:center; padding:24px 16px; }
-  form { width:100%; max-width:380px; background:#fff; border:1px solid #e3e7ef; border-radius:14px; padding:26px; box-shadow:0 1px 3px rgba(16,24,40,.05); }
+  main { flex:1; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; align-content:center; gap:22px; padding:24px 16px; }
+  form { max-width:380px; }
+  .demo { max-width:480px; }
+  form, .demo { width:100%; background:#fff; border:1px solid #e3e7ef; border-radius:14px; padding:26px; box-shadow:0 1px 3px rgba(16,24,40,.05); }
   h2 { font-size:20px; margin:0 0 4px; }
   p { margin:0; font-size:14px; color:#64708a; }
   label { font-size:13px; font-weight:600; display:block; margin:16px 0 6px; }
   input { width:100%; border:1px solid #cfd6e4; border-radius:10px; padding:11px 12px; font:inherit; font-size:15px; }
-  button { width:100%; margin-top:20px; background:#1d5fd6; color:#fff; border:0; border-radius:10px; padding:12px; font:inherit; font-weight:600; cursor:pointer; }
-  button:disabled { opacity:.6; cursor:wait; }
+  #go { width:100%; margin-top:20px; background:#1d5fd6; color:#fff; border:0; border-radius:10px; padding:12px; font:inherit; font-weight:600; cursor:pointer; }
+  #go:disabled { opacity:.6; cursor:wait; }
+  table { width:100%; border-collapse:collapse; margin-top:16px; font-size:14px; }
+  th { text-align:left; font-size:12px; color:#64708a; font-weight:600; }
+  th, td { padding:9px 8px 9px 0; border-bottom:1px solid #e3e7ef; }
+  td:last-child { text-align:right; padding-right:0; }
+  code { font-family:ui-monospace, Consolas, monospace; font-size:13px; }
+  .use { background:#eef3fd; color:#1d5fd6; border:0; border-radius:8px; padding:7px 13px; font:inherit; font-weight:600; cursor:pointer; }
+  .demo p + table + p { margin-top:14px; font-size:13px; }
   #error { margin-top:14px; color:#c0392b; min-height:20px; }
   footer { text-align:center; color:#64708a; font-size:12px; padding:4px 16px 24px; }
 </style>
@@ -35,10 +44,28 @@
     <button id="go">Log in</button>
     <p id="error" role="alert"></p>
   </form>
+  <section class="demo">
+    <h2>Demo logins</h2>
+    <p>Anyone may use these to try the app. Click Use, then Log in.</p>
+    <table>
+      <thead><tr><th>Role</th><th>Username</th><th>Password</th><th></th></tr></thead>
+      <tbody>
+        <tr><td>Customer 1</td><td><code>customer1</code></td><td><code>admin1234</code></td><td><button type="button" class="use" data-user="customer1" aria-label="Fill in customer1">Use</button></td></tr>
+        <tr><td>Customer 2</td><td><code>customer2</code></td><td><code>admin1234</code></td><td><button type="button" class="use" data-user="customer2" aria-label="Fill in customer2">Use</button></td></tr>
+        <tr><td>Customer 3</td><td><code>customer3</code></td><td><code>admin1234</code></td><td><button type="button" class="use" data-user="customer3" aria-label="Fill in customer3">Use</button></td></tr>
+        <tr><td>Claims executive</td><td><code>executive</code></td><td><code>admin1234</code></td><td><button type="button" class="use" data-user="executive" aria-label="Fill in executive">Use</button></td></tr>
+        <tr><td>Claims manager</td><td><code>manager</code></td><td><code>admin1234</code></td><td><button type="button" class="use" data-user="manager" aria-label="Fill in manager">Use</button></td></tr>
+      </tbody>
+    </table>
+    <p>To try another role, log out and log in again.</p>
+  </section>
 </main>
 <footer>LaneSure General Insurance is a fictional company. Every name, number and record here is synthetic.</footer>
 <script>
 const $ = id => document.getElementById(id);
+document.querySelectorAll(".use").forEach(b => b.onclick = () => {
+  $("username").value = b.dataset.user; $("password").value = "admin1234"; $("error").textContent = ""; $("go").focus();
+});
 $("form").onsubmit = async e => {
   e.preventDefault();
   $("go").disabled = true; $("error").textContent = "";

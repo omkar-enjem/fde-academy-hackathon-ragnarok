@@ -1,6 +1,4 @@
-"""Checks of the web page's login, without an AI key. Run: python eval/test_login.py PASSWORD
-
-PASSWORD is the sample accounts' password. It is not written in this repository. Needs: pip install httpx"""
+"""Checks of the web page's login, without an AI key. Run: python eval/test_login.py (needs: pip install httpx)"""
 import os
 import sys
 import time
@@ -11,9 +9,7 @@ import login  # noqa: E402
 from api.index import app  # noqa: E402  the Vercel entry point, so its route table is checked too
 from fastapi.testclient import TestClient  # noqa: E402
 
-if len(sys.argv) != 2:
-    sys.exit("Usage: python eval/test_login.py PASSWORD")
-PASSWORD = sys.argv[1]
+PASSWORD = "admin1234"  # the demo password that the login page shows
 failed = 0
 
 
