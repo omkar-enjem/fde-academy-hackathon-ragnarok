@@ -24,30 +24,9 @@ It also refuses safely: a customer asking about someone else's claim, requests t
 
 ## How it works
 
-```mermaid
-flowchart TB
-    A([Question + user + role]) --> G{Is this person<br/>allowed to ask this?}
-    G -->|no| R["Politely decline<br/><b>5 of 53</b>"]
-    G -->|yes| RT{What kind of<br/>question is it?}
-    RT -->|"claim, policy<br/>or count: no AI"| DB["Database: SQLite, read-only,<br/>fixed SELECT queries,<br/>amounts calculated in code<br/><b>20 of 53</b>"]
-    RT -->|"garage status, scan,<br/>chat or call: no AI"| FI["Records in files,<br/>read by fixed code<br/><b>12 of 53</b>"]
-    RT -->|"a rule in the documents<br/><b>16 of 53</b>"| SV{Has the same person<br/>asked this before?}
-    SV -->|"yes: no search, no AI"| OLD[Reuse the saved answer]
-    SV -->|no| WT["Add the documents' words for<br/>everyday words, such as<br/>drunk = influence of alcohol"]
-    WT --> RET["Search the labelled clauses"]
-    RET --> GQ["<b>Groq</b> writes the answer<br/>(3 free models, one at a time)"]
-    GQ -->|"all at their free limit,<br/>failed or slow"| GM["<b>Gemini</b> writes it<br/>(1 free model)"]
-    GM -->|"at its free limit,<br/>failed or slow"| OR["<b>OpenRouter</b> writes it<br/>(free backup models)"]
-    DB --> M[Final check: hide phone numbers,<br/>emails and ID numbers]
-    FI --> M
-    OLD --> M
-    GQ -->|good reply| M
-    GM -->|good reply| M
-    OR --> M
-    M --> Z([Answer with its sources])
-```
+![The whole architecture: documents are read, split, labelled and indexed; a question passes access control and a router, then goes to document search with a free AI model, the read-only database, or records in files; a final check masks personal data](docs/architecture.png)
 
-The numbers show where the 53 test questions went: 37 needed no AI and 16 did. They are a test result, not a list the app checks. The [architecture document](docs/04_Architecture.md) shows how the documents are read and labelled, and exactly when each AI model is asked.
+The numbers on the right show where the 53 test questions went; the other 5 were declined. So 37 needed no AI and 16 did. They are a test result, not a list the app checks. If the same person repeats a document question, the saved answer is used, without a search or AI. The [architecture document](docs/04_Architecture.md) shows each part in detail, and exactly when each AI model is asked.
 
 The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/ingest.py`) splits documents into clause-level chunks with metadata: file, clause locator, document type, wording version, status (in force, superseded, withdrawn, proposed, draft or archived, unreadable), insurer, access level, and the first day a rule counts. A withdrawn circular (LS/CL/2026/33) is labelled when the files are read, so it counts only for dates when it still applied. A rupee limit that the manual puts on an add-on, but the add-on wording does not state, is labelled as having no effect (Manual 2.1) and never reaches the model. When a circular replaces a limit, every clause that still prints the old amount is marked, and a reply that uses it is passed over while another model can answer. Database tools and rule parsers are in `app/tools.py`.
 
@@ -87,9 +66,10 @@ Without a key, `python eval/test_all_53.py` checks all 53 questions with a stand
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, live URL, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points with the current version, 23 December. Voice (D9) is not in these points; it belongs to the video |
+| RAGnarök scenarios, live URL, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points, 23 December, in two live runs: before and after the demo login and the typo fix. Voice (D9) is not in these points; it belongs to the video |
 | Same scenarios, current version on a laptop, 23 December | **110 of 110** in one run. Runs of earlier versions on 22 December gave 105 to 110, because free models word 16 of the 53 answers |
-| Answer time, live run | AI answers: middle 2.5 s, average 2.4 s, slowest 5.0 s. All other answers: about 0.3 s, internet trip included |
+| Answer time, live run of about 8:30 AM India time, 23 December | AI answers: middle 2.5 s, average 2.4 s, slowest 5.0 s. All other answers: about 0.3 s, internet trip included |
+| Answer time, live run of about 9:15 AM, with the demo login and the typo fix | 50 of 53 answers in under 3 s. Three AI answers near the end (F5, F6, F7) took 11 to 17 s; the cause was not checked |
 | Answer time, same laptop run | AI answers: middle 0.66 s, average 1.1 s, slowest 3.6 s. Database, calculator and rule answers: middle 0.01 s |
 | Our own tests in `eval/` | retrieval recall@5 85%, recall@1 70% on 20 labelled questions (`python eval/recall.py`) |
 

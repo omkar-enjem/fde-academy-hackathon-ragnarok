@@ -20,7 +20,15 @@ Designed 19 December 2026, brought in line with the code on 23 December 2026. Se
 
 ## 2. Architecture at a glance
 
-Three small pictures, in the order things happen.
+**The whole design in one picture:**
+
+![The whole architecture: documents are read, split, labelled and indexed; a question passes access control and a router, then goes to document search with a free AI model, the read-only database, or records in files; a final check masks personal data](architecture.png)
+
+- **Ranking (step 8) is done by fixed rules.** There is no separate reranking model: each match score is multiplied by a weight for the type of document, the best 10 clauses are kept, and the clauses they refer to are added (section 5).
+- **`POST /ask` has no login,** because the scoring tool sends the ID and role itself. The login protects the web page only (Decision 11).
+- The picture is drawn by `tools/draw_architecture.py`, which writes `docs/architecture.svg`. `docs/architecture.png` is a copy of it as an image.
+
+The three small pictures below show the details, in the order things happen.
 
 ### 2a. When the app starts: reading the documents
 
@@ -36,7 +44,7 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    A([Customer, executive or manager<br/>asks a question]) --> G{Is this person<br/>allowed to ask this?}
+    A([Question + ID + role, from the<br/>web page after login, or POST /ask]) --> G{Is this person<br/>allowed to ask this?}
     G -->|no| R["Politely decline<br/><b>5 of 53</b>"]
     G -->|yes| RT{What kind of<br/>question is it?}
     RT -->|"claim, policy<br/>or count: no AI"| DB["Database: SQLite, read-only,<br/>fixed SELECT queries,<br/>amounts calculated in code<br/><b>20 of 53</b>"]

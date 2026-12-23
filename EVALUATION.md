@@ -13,10 +13,11 @@ All runs use the official runner and scorer (`tools/runner.py`, `tools/score.py`
 | 22 December | laptop | replaced limits and reply check added | 106 of 110 | D2, F5 |
 | 22 December, 7:39 PM India time | laptop | after the cross-check of all 53 | 110 of 110 | none |
 | 23 December, 7:36 AM India time | laptop | Gemini added after Groq, before the word table | 110 of 110 | none |
-| 23 December, about 8:20 AM India time | laptop | current version, table of everyday words added | **110 of 110** | none |
-| 23 December, about 8:30 AM India time | live Vercel URL, [SCORECARD.md](SCORECARD.md) | current version | **110 of 110** | none |
+| 23 December, about 8:20 AM India time | laptop | table of everyday words added | 110 of 110 | none |
+| 23 December, about 8:30 AM India time | live Vercel URL, [SCORECARD.md](SCORECARD.md) | the same version | 110 of 110 | none |
+| 23 December, about 9:15 AM India time | live Vercel URL | current version, demo login and typo fix for count questions added | **110 of 110** | none |
 
-The current version has been on the live site since 23 December 2026, and SCORECARD.md is its live run.
+The current version has been on the live site since 23 December 2026, and SCORECARD.md is from the live run of about 8:30 AM.
 
 Scores move between runs because free models word 16 of the 53 answers. The other 37 (claims, payable amounts, approvers, garages, counts, refusals, media) come from code and are the same in every run. The fixes after each miss are described under "Anything else you measured". One full score is good evidence, not proof that every later run will match it.
 
@@ -109,6 +110,7 @@ So the order is Groq, then Gemini (`gemini-3.5-flash-lite`), then OpenRouter. Th
 - Local run with Gemini in the order (23 December 2026, 7:36 AM India time): 110 of 110, all 53 questions in 22 s. Groq answered 13 of the 16 AI questions (4 gpt-oss-120b, 4 qwen3.8-27b, 5 gpt-oss-20b). Gemini answered the last three, F5, F6 and F7, when Groq was at its limit. OpenRouter was not needed. Middle time 0.76 s, average 1.3 s, slowest 4.3 s; Groq turned away 6 tries. This is one run on one computer; the live site was not scored with this version.
 - Local run with the table of everyday words (23 December 2026, about 8:20 AM India time): 110 of 110, all 53 questions in 20 s. Groq answered 13 of the 16 AI questions (4 gpt-oss-120b, 4 qwen3.8-27b, 5 gpt-oss-20b) and Gemini the last three, F5, F6 and F7. OpenRouter was not needed. Middle time 0.66 s, average 1.1 s, slowest 3.6 s; Groq turned away 4 tries. The table was not made for speed, so the small difference from the run before is probably chance. This is one run on one computer.
 - Live run of the same version (23 December 2026, about 8:30 AM India time, against https://fde-academy-hackathon-ragnarok-livid.vercel.app/ask): 110 of 110, all 53 questions in 51 s. The 16 AI answers took 1.1 to 5.0 s, middle 2.5 s, average 2.4 s. The other 37 took about 0.3 s each, 0.42 s at most; on the laptop they take about 0.01 to 0.05 s, so most of that is probably the trip over the internet. The runner measures these times from the laptop. It does not show which model answered, so that was not recorded for this run. It is one run.
+- Live run with the demo login and the typo fix (23 December 2026, about 9:15 AM India time): 110 of 110. 50 of the 53 answers took under 3 s. F5, F6 and F7, near the end of the run, took 11 to 17 s. The cause was not checked; it may be the free models' limits a minute.
 - Questions asked one at a time on the same laptop, as a person would: two reworded document questions took 0.9 s and 1.0 s, both on gpt-oss-120b at the first try, and a repeated question took 0.01 s from the saved answers. Three reworded questions (the most Engine Protect pays, a tyre with Nil Depreciation, a collision claim from pictures) were all answered correctly.
 - The questions land on different models in each run, so one run can miss a weak model. `python eval/model_matrix.py` asks all 16 AI questions on each model separately; the results of 23 December are in the table above, with no miss on the five models that replied.
 - Which model answered, time, tries, tokens and cost: recorded for each question in `app/logs/answers.jsonl` (not in GitHub). `python tools/ai_report.py --last 53` prints the tables after a full run.
