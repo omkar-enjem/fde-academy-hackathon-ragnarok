@@ -51,6 +51,20 @@ The audio miss is expected: the recording is used by a deterministic handler (co
 - The larger finding is about today's search: in everyday words it puts the clause in the top 5 for 20 of 64 questions (31%), against 85% on the original 20, whose wording is close to the documents.
 - Limits: one person wrote the questions and the expected clauses, and no AI model was asked, so this measures search and not final answers. Run it with `python tools/build_meaning.py`, then `python eval/hybrid.py`.
 
+**Everyday words: a word table, and rewording by an AI model (23 December, run on the laptop with Groq).** The table (`app/words.py`) puts the printed word next to the everyday one, such as "influence alcohol" next to "drunk", and drops filler words. Rewording asks a free model to put a question into the documents' words, only when it has a word that no document prints (67 of these 80).
+
+| Questions | n | Top 5: today | table | AI | both | In what the AI reads: today | table | AI | both |
+|---|---|---|---|---|---|---|---|---|---|
+| Independent, English | 30 | 17 | 19 | 22 | 21 | 20 | 24 | 23 | 23 |
+| Independent, Hinglish | 10 | 9 | 9 | 9 | 9 | 10 | 10 | 10 | 10 |
+| Final set, English | 30 | 8 | 24 | 12 | 17 | 13 | 26 | 15 | 20 |
+| Final set, Hinglish | 10 | 2 | 7 | 4 | 7 | 4 | 9 | 6 | 7 |
+
+- The independent questions are the fair test: an AI model that had not seen the table wrote them from 40 clauses drawn at random. There the gain is modest: 30 to 34 of 40 in what the AI reads, 26 to 28 in the top 5. Differences of a few questions can be chance.
+- The final set flatters the table. It was written before the table, but by the same author, so words from the questions are in the table.
+- Rewording added 0.4 s (middle) to 0.7 s (slowest) and one Groq request for each reworded question. It was a little better in the top 5 (31 of 40) and no better in what the AI reads (33). Both together were no better than one.
+- Recommended: the table alone, because it adds no request and no wait. This measures search, not the final answers. Command: `python eval/reword_test.py` (`--no-ai` needs no key).
+
 ## Your own tests
 
 None of these needs a key except the last two.
