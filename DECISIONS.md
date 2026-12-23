@@ -11,7 +11,8 @@
 - **Context (19 December):** only an OpenRouter key; no embedding API key; Vercel bundle limits; one night.
 - **Options:** (a) dense embeddings with a vector store; (b) BM25 plus metadata (status, insurer, access, version) plus following endorsements, defined terms and neighbouring clauses.
 - **Chosen because:** on 20 labelled retrieval questions, recall@5 is 85% with expansion, against 75% without it. The hard cases are "rule in force" problems (draft vs approved, superseded circulars), which metadata filters fix and embeddings would not.
-- **Trade-off:** weaker on paraphrased questions; a synonym list carries some of that.
+- **Checked again on 23 December:** keyword plus a small embedding model was measured on 78 more questions. Top 5 rose from 9 to 15 of 40 on one everyday-words set, stayed at 11 of 24 on a fresh one, and fell from 3 to 1 of 14 in Hinglish. The gain did not repeat, so it stays off (EVALUATION.md, Retrieval).
+- **Trade-off:** weak on everyday wording: the clause is in the top 5 for 20 of 64 such questions. The synonym list carries only a little of that.
 - **Revisit when:** recall@5 on a larger eval set drops below 85%, or questions come in many languages.
 
 ## Decision 3: Read scans, images and audio once at build time, cache by file hash

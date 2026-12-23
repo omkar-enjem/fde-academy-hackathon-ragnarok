@@ -1,0 +1,5 @@
+# Only for the hybrid search trial (SEARCH=hybrid). tokenizers 1.0 removed calls that app/meaning.py uses.
+onnxruntime==1.32.0
+tokenizers==0.23.3
+# only to build the model files with tools/build_meaning.py
+onnx

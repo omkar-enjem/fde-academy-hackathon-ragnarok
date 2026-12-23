@@ -13,3 +13,6 @@ venv/
 app/logs/
 .DS_Store
 answers.jsonl
+
+# built by tools/build_meaning.py (24 MB)
+app/cache/meaning/

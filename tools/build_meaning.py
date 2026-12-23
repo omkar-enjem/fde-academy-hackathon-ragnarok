@@ -1,6 +1,6 @@
 """Build the files that search by meaning needs, in app/cache/meaning. Run once, and again when the documents change.
 
-  pip install -r app/requirements.txt onnxruntime tokenizers onnx
+  pip install -r app/requirements.txt -r tools/requirements-hybrid.txt
   python tools/build_meaning.py
 
 It downloads all-MiniLM-L6-v2 (Apache 2.0, 83 MB) from the address Chroma uses, and shrinks it to 8-bit numbers."""

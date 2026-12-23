@@ -37,6 +37,20 @@ The audio miss is expected: the recording is used by a deterministic handler (co
 
 **Retrieval change measured:** following cross-references (Annexure C endorsements that amend a manual section, the definition of a term used in a chunk, and neighbouring clauses). recall@5 went from 75% to 85% overall, and from 67% to 83% for text PDFs. Scenario F1 (towing outside a Metro City, ₹2,500 from endorsement E-07) only passes with it.
 
+**Change tried and not adopted: search by meaning (23 December, branch `try-hybrid-search`).** Hybrid search joins the keyword list with a list ranked by a small embedding model (all-MiniLM-L6-v2, on the server, no key), by reciprocal rank fusion. The status, role and date filters run first, as today. Settings were chosen on the 20 original questions only; the other questions were written before they were first run. After the 48 reworded ones, a second way of combining the lists was tried and was no better. The fresh 30 were then run once.
+
+| Questions | n | Deciding clause in top 5: keyword | hybrid | Anywhere in the excerpts the AI reads: keyword | hybrid |
+|---|---|---|---|---|---|
+| Original | 20 | 17 | 17 | 18 | 20 |
+| Everyday words, first set | 40 | 9 | 15 | 15 | 22 |
+| Everyday words, fresh set | 24 | 11 | 11 | 15 | 14 |
+| Hinglish, both sets | 14 | 3 | 1 | 7 | 6 |
+
+- Cost: start-up went from about 1.3 to 1.7 s and search from about 15 to 21 ms (one processor, cloud machine, not Vercel). Installed packages grew from about 160 to 290 MB, plus 24 MB of model files; Vercel allows 500 MB for Python.
+- The gain on the first set did not repeat on the fresh set, and Hinglish got slightly worse, so it is switched off.
+- The larger finding is about today's search: in everyday words it puts the clause in the top 5 for 20 of 64 questions (31%), against 85% on the original 20, whose wording is close to the documents.
+- Limits: one person wrote the questions and the expected clauses, and no AI model was asked, so this measures search and not final answers. Run it with `python tools/build_meaning.py`, then `python eval/hybrid.py`.
+
 ## Your own tests
 
 None of these needs a key except the last two.
