@@ -15,9 +15,10 @@ All runs use the official runner and scorer (`tools/runner.py`, `tools/score.py`
 | 23 December, 7:36 AM India time | laptop | Gemini added after Groq, before the word table | 110 of 110 | none |
 | 23 December, about 8:20 AM India time | laptop | table of everyday words added | 110 of 110 | none |
 | 23 December, about 8:30 AM India time | live Vercel URL, [SCORECARD.md](SCORECARD.md) | the same version | 110 of 110 | none |
-| 23 December, about 9:15 AM India time | live Vercel URL | current version, demo login and typo fix for count questions added | **110 of 110** | none |
+| 23 December, about 9:15 AM India time | live Vercel URL | demo login and typo fix for count questions added | 110 of 110 | none |
+| 24 December, about 1:30 PM India time | live Vercel URL | current version, wording chosen by the policy's start date, claim and policy facts added | **110 of 110** | none |
 
-The current version has been on the live site since 23 December 2026, and SCORECARD.md is from the live run of about 8:30 AM.
+The current version has been on the live site since 24 December 2026, and SCORECARD.md is from the live run of about 8:30 AM.
 
 Scores move between runs because free models word 16 of the 53 answers. The other 37 (claims, payable amounts, approvers, garages, counts, refusals, media) come from code and are the same in every run. The fixes after each miss are described under "Anything else you measured". One full score is good evidence, not proof that every later run will match it.
 
