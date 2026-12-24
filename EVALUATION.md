@@ -40,6 +40,8 @@ The audio miss is expected: the recording is used by a deterministic handler (co
 
 **Retrieval change measured:** following cross-references (Annexure C endorsements that amend a manual section, the definition of a term used in a chunk, and neighbouring clauses). recall@5 went from 75% to 85% overall, and from 67% to 83% for text PDFs. Scenario F1 (towing outside a Metro City, ₹2,500 from endorsement E-07) only passes with it.
 
+**Wording version chosen before the search (24 December).** Until then, a policy start date other than "today" left versions 3, 4 and 5 all in the search, and the AI model could quote the wrong one: a policy from 1 June 2025 got 48 hours instead of 7 days. Now the start date in the question, the policy record or the customer's own policy decides the wording, and only that wording is searched. On the 20 questions above, recall@5 rose from 85% to 90%.
+
 **Second retrieval change measured: everyday words (23 December).** The search finds only words that the documents print. `app/words.py` adds the printed word next to the everyday one, such as "influence alcohol" next to "drunk", in English and Hinglish, and drops filler words. The status, date and role filters still run first. On the 20 questions above, recall@1 rose from 60% to 70% and recall@5 stayed at 85%.
 
 | Questions | n | Top 5: before | after | In what the AI reads: before | after |
@@ -62,6 +64,8 @@ None of these needs a key except the last two.
 | `python eval/test_all_53.py` | all 53 scenario questions; the 16 AI ones with a stand-in model | 37 of 37 pass without AI; 439 stand-in checks, 0 failed |
 | `python eval/test_count_wordings.py` | everyday wordings and typos of count questions, each asked by three roles; rule questions must still reach the documents | 76 of 76 (49 of them written before the fix) |
 | `python eval/test_ai.py` | time limit, busy and broken models, saved answers, short answers, sources | 14 of 14 |
+| `python eval/test_all_records.py` | every claim, policy and garage, with the right answers worked out separately from the CSV files; fraud flags, other people's data and all five demo logins (24 December) | all pass |
+| `python eval/test_versions.py` | 198 questions about the rules that changed between wordings 3, 4 and 5, with start dates written in many ways and the boundary days; a stand-in model | 198 of 198 |
 | `python eval/test_labels.py` | withdrawn, replaced and overridden limits; endorsement and rate card dates | pass |
 | `python eval/test_counts.py` | "how many claims" in different wordings, dates and roles | 20 of 20 |
 | `python eval/test_login.py` | the demo login: each account sees only what its role may, changed or old cookies are refused, and `POST /ask` still works without a login | 26 of 26 |

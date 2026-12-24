@@ -92,6 +92,7 @@ POLICY = [
     ("start", r"\bstart date\b|\bwhen\b.*\bpolicy\b.*\b(?:start\w*|begin|began|commenc\w*)\b", lambda p, v: (f"started on {day(p['start_date'])}", day(p["start_date"]))),
     ("idv", r"\bidv\b|\binsured (?:declared )?value\b", lambda p, v: (f"has an IDV of {T.inr(p['idv'])}", p["idv"])),
     ("voluntary", r"\bvoluntary (?:deductible|excess)\b", lambda p, v: (f"has a voluntary deductible of {T.inr(p['voluntary_deductible'] or 0)}", p["voluntary_deductible"] or 0)),
+    ("compulsory", r"\bcompulsory (?:deductible|excess)\b(?!.*\bcc\b)", None),      # needs the wording: agent.t_policy_fact
     ("premium", r"\bpremium\b", lambda p, v: (f"has a premium of {T.inr(p['premium'])}", p["premium"])),
     ("car", r"\b(?:which|what) (?:car|vehicle|make|model)\b|\bregistration (?:number|no)\b|\bengine (?:capacity|size|cc)\b", lambda p, v: (
         f"covers a {p['make']} {p['model']}, {p['engine_cc']:,} cc, registration {p['registration_no']}, first registered on {day(p['registration_date'])}",
@@ -117,4 +118,9 @@ def answer_policy(policy, version, name, q):
         code = next(a for a, p in ASKED.items() if re.search(p, q))
         has = ADDONS[code] in addon_names(policy)
         return f"{'has' if has else 'does not have'} the {ADDONS[code]} add-on", "yes" if has else "no"
-    return next(f for n, _, f in POLICY if n == name)(policy, version)
+    text, value = next(f for n, _, f in POLICY if n == name)(policy, version)
+    if name == "car" and "registration" in q:
+        value = policy["registration_no"]
+    if name == "car" and "engine" in q:
+        value = f"{policy['engine_cc']} cc"
+    return text, value

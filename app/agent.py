@@ -253,7 +253,7 @@ class Assistant:
         elif POLICY_RE.search(s["question"]) and re.search(r"report|intimat|how (many days|soon|long)", q):
             intent = "policy_deadline"
         elif (POLICY_RE.search(s["question"]) or own and re.search(r"\bmy\b|\bdo i have\b|\bi have\b.*\?", q) and not versions.dates(q)[0]
-              and not re.search(r"\b(if|will|can|should|depreciat\w*|after|go(es)? (up|down)|increas\w*|chang\w*|affect\w*|drops?|reduc\w*|exceeds?)\b", q)) and records.policy_fact(q):
+              and not re.search(r"\b(if|will|can|should|have to|every|depreciat\w*|after|go(es)? (up|down)|increas\w*|chang\w*|affect\w*|drops?|reduc\w*|exceeds?)\b", q)) and records.policy_fact(q):
             intent = "policy_fact"
         elif records.policy_fact(q) == "wording" and versions.dates(q)[0] and not versions.named(q):
             intent = "which_wording"
@@ -261,7 +261,7 @@ class Assistant:
             intent = "labour_rate"
         elif GARAGE_RE.search(s["question"]) and re.search(r"cashless|network", q):
             intent = "garage"
-        elif own and re.search(r"\bmy claims?\b", q) and re.search(r"status|where|update|how much (will|do|did|am|can|is)|payable amount|when will i (get|be)", q) \
+        elif own and re.search(r"\bmy claims?\b", q) and re.search(r"status|where|update|how much (will|do|did|am|can|is)|payable amount|when will i (get|be)|why was", q) \
                 or own and re.search(r"\b(what|which|list|show)\b.*\bclaims\b.*\b(do i have|have i|are mine)\b|\b(show|list)\b( me)?( all)? my claims\b|\bmy payable amount\b", q):
             intent = "which_claim"
         return {"intent": intent}
@@ -353,7 +353,11 @@ class Assistant:
         for p in mine:
             v = self.rules.version_on(dt.date.fromisoformat(p["start_date"]))
             name = records.policy_fact(q)
-            text, value = records.answer_policy(p, v, name, q)
+            if name == "compulsory":
+                value = self.rules.compulsory_deductible(v, p["engine_cc"]); src.append(f"{self.rules.wording_file(v)}, Schedule B")
+                text = f"has a compulsory deductible of {T.inr(value)} on every own-damage claim: the car has {p['engine_cc']:,} cc and wording {v} applies"
+            else:
+                text, value = records.answer_policy(p, v, name, q)
             said.append(f"Policy {p['policy_no']} {text}."); values.append(value)
             if name == "wording":
                 src.append(f"{self.rules.wording_file(v)}, clause A2")
