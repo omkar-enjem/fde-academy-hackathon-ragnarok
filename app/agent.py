@@ -734,6 +734,14 @@ class Assistant:
                 for e in pool:
                     if f"amends section {m.group(1)}" in e["locator"]:
                         add(xref, e)
+        # a circular that points to a rule ("the limit in SOP section 4") pulls in that rule
+        for c in top[:6]:
+            if c["doc_type"] == "circular":
+                named = {("sop", f"section {n}") for n in re.findall(r"\bSOP section (\d{1,2})\b", c["text"])}
+                named |= {("manual", f"section {n}") for n in re.findall(r"\bsection (\d{1,2}\.\d{1,2}) of the Motor Claims Manual", c["text"])}
+                for e in pool:
+                    if (e["doc_type"], e["locator"]) in named:
+                        add(xref, e)
         # an add-on in the best three brings all its clauses, so that "the wording sets no limit" can be checked
         covers = {c["addon"] for c in top[:3] if c.get("addon")}
         clauses = []
