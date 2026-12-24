@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 785" width="1920" height="785" font-family="Inter, 'Segoe UI', Arial, sans-serif"><title>RAG stage 2: access, router and saved answers</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5870"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563d9"/></marker><filter id="s" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#172033" flood-opacity=".14"/></filter></defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 785" width="1920" height="785" font-family="Inter, 'Segoe UI', Arial, sans-serif"><title>RAG stage 2: user access check, router and saved answers</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5870"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563d9"/></marker><filter id="s" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#172033" flood-opacity=".14"/></filter></defs>
 <rect width="1920" height="100%" fill="#fff"/><rect width="1920" height="78" fill="#12264a"/>
 <text x="40" y="51" font-size="32" font-weight="700" fill="#fff" text-anchor="start">RAG stage 2 of 4: is it allowed, and does it need the documents?</text>
 <text x="1880" y="50" font-size="21" font-weight="400" fill="#cfdcf5" text-anchor="end">Example: “Will my claim be paid if I was drunk while driving?”</text>
 <rect x="20.0" y="104" width="602.6666666666666" height="531" rx="12" fill="#fff" stroke="#c93a3a" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M20.0 116a12 12 0 0 1 12 -12h578.6666666666666a12 12 0 0 1 12 12z" fill="#c93a3a"/>
 <circle cx="54.0" cy="146" r="17" fill="#c93a3a"/>
 <text x="54.0" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">5</text>
-<text x="80.0" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Access</text>
+<text x="80.0" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">User access check</text>
 <text x="38.0" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Checks who is asking and what they ask for, before</text>
 <text x="38.0" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">anything is searched.</text>
 <rect x="30.0" y="242" width="582.6666666666666" height="92" rx="8" fill="#f4f6f9"/>

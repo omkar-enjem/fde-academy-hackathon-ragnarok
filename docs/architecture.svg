@@ -49,12 +49,13 @@
 <rect x="304" y="616" width="232" height="246" rx="12" fill="#fff" stroke="#c93a3a" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M304 628a12 12 0 0 1 12 -12h208a12 12 0 0 1 12 12z" fill="#c93a3a"/>
 <circle cx="338" cy="658" r="17" fill="#c93a3a"/>
 <text x="338" y="665" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">5</text>
-<text x="364" y="666" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Access</text>
-<text x="322" y="702" font-size="21" font-weight="400" fill="#172033" text-anchor="start">May this person ask</text>
-<text x="322" y="731" font-size="21" font-weight="400" fill="#172033" text-anchor="start">this? Fixed rules</text>
-<text x="322" y="760" font-size="21" font-weight="400" fill="#172033" text-anchor="start">check the role and</text>
-<text x="322" y="789" font-size="21" font-weight="400" fill="#172033" text-anchor="start">who owns the claim.</text>
-<text x="322" y="818" font-size="21" font-weight="400" fill="#172033" text-anchor="start">No AI</text>
+<text x="364" y="666" font-size="24" font-weight="700" fill="#172033" text-anchor="start">User access</text>
+<text x="364" y="693" font-size="24" font-weight="700" fill="#172033" text-anchor="start">check</text>
+<text x="322" y="729" font-size="21" font-weight="400" fill="#172033" text-anchor="start">May this person ask</text>
+<text x="322" y="758" font-size="21" font-weight="400" fill="#172033" text-anchor="start">this? Fixed rules</text>
+<text x="322" y="787" font-size="21" font-weight="400" fill="#172033" text-anchor="start">check the role and</text>
+<text x="322" y="816" font-size="21" font-weight="400" fill="#172033" text-anchor="start">who owns the claim.</text>
+<text x="322" y="845" font-size="21" font-weight="400" fill="#172033" text-anchor="start">No AI</text>
 <rect x="304" y="914" width="232" height="134" rx="12" fill="#fff" stroke="#c93a3a" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M304 926a12 12 0 0 1 12 -12h208a12 12 0 0 1 12 12z" fill="#c93a3a"/>
 <text x="322" y="964" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Decline</text>
 <text x="322" y="1000" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Others' claims, legal</text>

@@ -26,9 +26,11 @@ def card(x, y, w, h, color, title, lines, num=None, step=29):
         out.append(f'<circle cx="{x + 34}" cy="{y + 42}" r="17" fill="{color}"/>')
         text(x + 34, y + 49, num, 20, 700, "#fff", "middle")
         tx = x + 60
-    text(tx, y + 50, title, 24, 700)
+    head = title.split("\n")   # a long title takes two lines and moves the text down
+    for i, line in enumerate(head):
+        text(tx, y + 50 + i * 27, line, 24, 700)
     for i, line in enumerate(lines):
-        text(x + 18, y + 86 + i * step, line)
+        text(x + 18, y + 86 + (len(head) - 1) * 27 + i * step, line)
 
 
 def arrow(points, color=LINE, dash=False):
@@ -75,7 +77,7 @@ panel(20, 372, 1880, 690, "#f7f8fa", "#d3d8e2")
 text(40, 408, "PART B.  When someone asks a question", 23, 700, NAVY)
 card(40, 540, 224, 178, NAVY, "Web page", ["Log in first.", "The login sets the", "ID and the role"])
 card(40, 760, 224, 178, NAVY, "POST /ask", ["Open to the scoring", "tool, which sends", "the ID and role"])
-card(304, 616, 232, 246, RED, "Access", ["May this person ask", "this? Fixed rules", "check the role and", "who owns the claim.", "No AI"], "5")
+card(304, 616, 232, 246, RED, "User access\ncheck", ["May this person ask", "this? Fixed rules", "check the role and", "who owns the claim.", "No AI"], "5")
 card(304, 914, 232, 134, RED, "Decline", ["Others' claims, legal", "advice, approvals"], step=28)
 card(580, 616, 180, 246, AMBER, "Router", ["What kind of", "question is it?", "Fixed rules.", "No AI"], "6")
 arrow([(264, 629), (284, 629), (284, 700), (300, 700)])
@@ -234,7 +236,7 @@ bottom = stage(1, "from files to labelled chunks", [
 save("rag_1.svg", "RAG stage 1: from files to labelled chunks", bottom + 24)
 
 bottom = stage(2, "is it allowed, and does it need the documents?", [
-    ("5", RED, "Access", ["Checks who is asking and what they ask for, before", "anything is searched."],
+    ("5", RED, "User access check", ["Checks who is asking and what they ask for, before", "anything is searched."],
      ["Fixed rules in a LangGraph step, no AI"],
      [QUESTION, "Asked by customer CU-11738"],
      ["Allowed: it names nobody else\u2019s claim, and does", "not ask to approve or change one"]),
@@ -256,7 +258,7 @@ for n, (color, lines) in enumerate([(RED, ["If not allowed: a polite refusal, wi
     for i, line in enumerate(lines):
         text(x + 18, bottom + 78 + i * 29, line, 20)
     arrow([(x + w / 2, bottom), (x + w / 2, bottom + 40)])
-save("rag_2.svg", "RAG stage 2: access, router and saved answers", bottom + 150)
+save("rag_2.svg", "RAG stage 2: user access check, router and saved answers", bottom + 150)
 
 bottom = stage(3, "find the right clauses", [
     ("7a", VIOLET, "Allowed rules", ["Keeps only rules in force on", "the date, from LaneSure, that", "this role may see."],

@@ -26,7 +26,7 @@ It also refuses safely: a customer asking about someone else's claim, requests t
 
 ## How it works
 
-![The whole architecture: documents are read, split, labelled and indexed; a question passes access control and a router, then goes to document search with a free AI model, the read-only database, or records in files; a final check masks personal data](docs/architecture.png)
+![The whole architecture: documents are read, split, labelled and indexed; a question passes the user access check and a router, then goes to document search with a free AI model, the read-only database, or records in files; a final check masks personal data](docs/architecture.png)
 
 The numbers on the right show where the 53 test questions went; the other 5 were declined. So 37 needed no AI and 16 did. They are a test result, not a list the app checks. If the same person repeats a document question, the saved answer is used, without a search or AI. The [architecture document](docs/04_Architecture.md) shows each part in detail, and exactly when each AI model is asked.
 
@@ -65,11 +65,11 @@ This is done before anyone asks a question.
 
 Only questions about a rule go on to the search. The others are declined, or answered by code without AI.
 
-![Stage 2: access, router, saved answers. The drunk-driving question is allowed, needs the documents, and has not been asked before](docs/rag_2.png)
+![Stage 2: user access check, router, saved answers. The drunk-driving question is allowed, needs the documents, and has not been asked before](docs/rag_2.png)
 
 | Step | What happens in the example | Otherwise |
 |---|---|---|
-| 5 Access | Allowed. It names nobody else's claim, and does not ask to approve or change one | A polite refusal, with the reason |
+| 5 User access check | Allowed. It names nobody else's claim, and does not ask to approve or change one | A polite refusal, with the reason |
 | 6 Router | It asks about a rule, so the documents are searched | A claim, a count or a garage: code reads the database or the records, without AI |
 | Saved answers | This customer has not asked it before, so the search starts | The saved answer is shown at once |
 
@@ -115,7 +115,7 @@ If no AI model replies within 45 seconds, the best clause is shown as it is prin
 | 2 Chunking | Regular expressions. One clause or section, one circular page, or one table row | `app/ingest.py`: `split_clauses` |
 | 3 Labels | Fixed rules on the file's name, folder and text | `app/ingest.py`: `meta_for`, `label_…` |
 | 4 Search index | A saved Python file, `app/cache/index.pkl` | `app/app.py`: `_load` |
-| 5 Access | Fixed rules, as a LangGraph step | `app/agent.py`: `guard` |
+| 5 User access check | Fixed rules, as a LangGraph step | `app/agent.py`: `guard` |
 | 6 Router | Fixed rules, as a LangGraph step | `app/agent.py`: `route` |
 | 7 Retrieval | Label filter, everyday-word table, BM25 from `rank-bm25` | `app/agent.py`: `eligible`, `retrieve`; `app/words.py` |
 | 8 Ranking | Fixed weights by type of document, then linked clauses | `app/agent.py`: `retrieve` |

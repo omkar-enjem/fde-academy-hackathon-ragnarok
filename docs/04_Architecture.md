@@ -22,7 +22,7 @@ Designed 19 December 2026, brought in line with the code on 23 December 2026. Se
 
 **The whole design in one picture:**
 
-![The whole architecture: documents are read, split, labelled and indexed; a question passes access control and a router, then goes to document search with a free AI model, the read-only database, or records in files; a final check masks personal data](architecture.png)
+![The whole architecture: documents are read, split, labelled and indexed; a question passes the user access check and a router, then goes to document search with a free AI model, the read-only database, or records in files; a final check masks personal data](architecture.png)
 
 - **Ranking (step 8) is done by fixed rules.** There is no separate reranking model: each match score is multiplied by a weight for the type of document, the best 10 clauses are kept, and the clauses they refer to are added (section 5).
 - **`POST /ask` has no login,** because the scoring tool sends the ID and role itself. The login protects the web page only (Decision 11).
