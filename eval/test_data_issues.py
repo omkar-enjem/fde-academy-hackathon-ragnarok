@@ -95,8 +95,8 @@ def warnings_reach_staff_only():
         for user in (STAFF, MANAGER):
             assert ask(q, user)["answer"].count("Data warning:") == len(kinds), r
         assert "Data warning" not in ask(q, {"id": r["customer_id"], "role": "customer"})["answer"], r
-    assert count == {"nil_dep_age": 39, "garage_not_cashless": 55, "future_survey": 16}, count
-    return "39 Nil Dep, 55 garage, 16 survey; none shown to customers"
+    assert count == {"nil_dep_age": 39, "garage_not_cashless": 53, "future_survey": 16}, count
+    return "39 Nil Dep, 53 garage, 16 survey; none shown to customers"
 
 
 def works_for_a_new_claim():

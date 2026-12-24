@@ -4,6 +4,7 @@ Rates, deductibles, caps, limits and dates are parsed from the documents' own te
 not typed into this code, so a changed data folder changes the answers.
 """
 import datetime as dt
+import functools
 import re
 import sqlite3
 
@@ -101,6 +102,9 @@ class DB:
             sql += f" AND {self.DATE_COLUMNS[date_of]} BETWEEN ? AND ?"; args += [start.isoformat(), end.isoformat()]
         return self.q(sql, tuple(args))[0]["n"]
 
+    def customer_policies(self, cid):
+        return self.q("SELECT * FROM policies WHERE customer_id=? ORDER BY start_date", (cid,))
+
     def policy_year_claims(self, policy_no):
         return self.q("SELECT claim_no, intimation_date, status FROM claims WHERE policy_no=? ORDER BY intimation_date, claim_no",
                       (policy_no,))
@@ -125,6 +129,27 @@ class Rules:
                     and c["status"] in status_ok:
                 out.append(c)
         return out
+
+    @functools.cached_property
+    def version_dates(self):
+        """{version: (first, last policy start date)}, from the effective dates of the wordings in force."""
+        first = sorted({(c["effective_from"], c["version"]) for c in self.chunks if c["doc_type"] == "wording" and c["status"] == "in_force"})
+        days = [dt.date.fromisoformat(d) for d, _ in first] + [None]
+        return {v: (days[i], days[i + 1] - dt.timedelta(days=1) if days[i + 1] else None) for i, (_, v) in enumerate(first)}
+
+    def version_on(self, start):
+        """The wording for a policy that starts on this day (clause A2), or None when it is older than every wording on file."""
+        return next((v for v, (a, b) in self.version_dates.items() if a <= start and (b is None or start <= b)), None)
+
+    def first_with(self, clause, version, by):
+        """The first policy start date from which this clause has read as it does in this version."""
+        day = self.version_dates[version][0]
+        for v, (a, _) in sorted(self.version_dates.items(), key=lambda x: x[1][0], reverse=True):
+            if a < day:
+                if v not in by or by[v][0] != by[version][0]:
+                    break
+                day = a
+        return day
 
     def wording_file(self, version):
         c = self.find(rf"Wording_Private_Car_{version}\b")
@@ -252,6 +277,7 @@ class Rules:
         events = []
         for c in sorted(self.find(r"^bulletin_"), key=lambda c: c["file"]):
             for line in re.split(r"(?<=\.)\s+-\s+|\s-\s", c["text"]):
+                line = re.sub(r"Do not confuse[^.]*\.", "", line)      # a garage named only as a warning has not changed
                 if gid not in line:
                     continue
                 corr = re.search(rf"Correction.*?{gid}.*?from (\d{{1,2}} \w+ \d{{4}}), not (\d{{1,2}} \w+ \d{{4}})", line)
@@ -324,7 +350,7 @@ def payable(db, rules, claim_no):
         return None
     v = c["wording_version"]
     start = dt.date.fromisoformat(c["start_date"])
-    v_by_date = "v5" if start >= dt.date(2026, 12, 15) else "v4" if start >= dt.date(2026, 10, 1) else "v3"
+    v_by_date = rules.version_on(start) or v
     notes = []
     if v_by_date != v:
         notes.append(f"policy record says wording {v}, but the start date {c['start_date']} points to {v_by_date} under clause A2; {v_by_date} used")

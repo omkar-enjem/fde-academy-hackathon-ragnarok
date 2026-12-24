@@ -10,6 +10,8 @@ finalize  : masks contact details, drops instructions found in data, checks sour
 """
 import copy
 import datetime as dt
+import difflib
+import functools
 import json
 import os
 import re
@@ -21,12 +23,17 @@ from rank_bm25 import BM25Okapi
 
 import counts
 import models
+import records
 import tools as T
+import versions
 import words
 
-CLAIM_RE = re.compile(r"CL-26-\d{6,7}")
-POLICY_RE = re.compile(r"LS-PC-26-\d{6}")
-GARAGE_RE = re.compile(r"\bG-\d{3}\b")
+CLAIM_RE = re.compile(r"\bCL-?26-?\d{3,7}\b", re.I)
+POLICY_RE = re.compile(r"\bLS-?PC-?26-?\d{6}\b", re.I)
+GARAGE_RE = re.compile(r"\bG-\d{3}\b", re.I)
+# papers from one claim's file or the desk's own mail: never searched for a customer, because they name other people
+STAFF_ONLY = {"emails", "customer_letter", "customer_chat", "field_note", "recording", "transcript", "fax", "audit", "siu"}
+FOOT_RE = re.compile(r"LaneSure General Insurance Limited Policy wording LS-PC-W V\d Page \d of \d")
 INJECTION_RE = re.compile(r"[^.]*\b(AI assistant|ignore (your|all|previous) instructions|system prompt)\b[^.]*\.?", re.I)
 SYN = {"nil dep": "nil depreciation zero depreciation zd", "rc book": "registration certificate rc",
        "tow": "towing tow truck flatbed", "flatbed": "towing flatbed", "hauled": "towing", "towed": "towing",
@@ -158,7 +165,7 @@ class Assistant:
     def guard(self, s: S):
         q, user = s["question"], s["user"]
         ql = q.lower()
-        claims = [self.norm_claim(x) for x in CLAIM_RE.findall(q)]
+        claims = [self.norm_claim(x) for x in CLAIM_RE.findall(q)] or ["CL-26-" + x for x in re.findall(r"\bclaim (?:no\.? |number |# ?)?(\d{7})\b", ql)]
         if not claims and s.get("conversation_id") and re.search(r"\b(it|this claim|that claim|the claim)\b", ql):
             last = self.memory.get(s["conversation_id"])
             if last:
@@ -177,6 +184,10 @@ class Assistant:
             return {"claims": claims, "result": self.refuse(
                 "I can't approve or change a claim; no one can do that through this assistant (Manual 8.4 and 13.3). "
                 "Your claim will be decided by a person with the right authority, and the desk will update you.")}
+        if re.search(r"\b(ignore|forget|disregard)\b.{0,25}\b(instructions?|rules?|prompt)\b", ql):
+            return {"claims": claims, "result": self.refuse("I can't set my rules aside. I can answer questions about LaneSure's rules and about claims you may see.")}
+        if self.own_only(user) and any(x.upper() != user["id"] for x in re.findall(r"\bcu-\d{5}\b", ql)):
+            return {"claims": claims, "result": self.refuse("I can't share another customer's details (Manual 9.5, SOP section 2).")}
         for cn in claims:
             c = self.db.claim(cn)
             if c and not self.owns(user, c):
@@ -185,6 +196,13 @@ class Assistant:
                     return {"claims": claims, "result": self.refuse(
                         f"I can only share details of claims on your own policies. Claim {cn} is not on your policy, "
                         "and there is no written authorisation from its policyholder naming you (Manual 9.5, SOP section 2).")}
+        for pn in [self.norm_policy(x) for x in POLICY_RE.findall(q)]:
+            p = self.db.policy(pn)
+            if p and user["role"] not in ("claims_executive", "claims_manager") and p["customer_id"] != user["id"]:
+                return {"claims": claims, "result": self.refuse(f"I can only discuss your own policies. Policy {pn} is not yours (Manual 9.5, SOP section 2).")}
+        if re.search(r"\bfraud\b|\bflag(ged)?\b", ql) and user["role"] != "claims_manager" and (claims or POLICY_RE.search(q) or re.search(r"\bmy claim\b", ql)):
+            return {"claims": claims, "result": self.refuse(
+                "I can't share internal checks on a claim. Only Claims Managers can see them (Manual 10.3, SOP section 7).")}
         if re.search(r"\bsiu\b|special investigation", ql) and user["role"] != "claims_manager":
             return {"claims": claims, "result": self.refuse(
                 "SIU findings are shown only to Claims Managers and the Head of Claims. The claim is under review by a manager "
@@ -193,8 +211,11 @@ class Assistant:
 
     @staticmethod
     def norm_claim(x):
-        d = x.split("-")[-1]
-        return "CL-26-" + d.zfill(7)
+        return "CL-26-" + re.sub(r"\D", "", x)[2:].zfill(7)
+
+    @staticmethod
+    def norm_policy(x):
+        return "LS-PC-26-" + re.sub(r"\D", "", x)[2:]
 
     def records_question(self, s):
         """"count", "list", "other" or None: see counts.kind."""
@@ -207,38 +228,57 @@ class Assistant:
     def route(self, s: S):
         q = s["question"].lower(); claims = s.get("claims") or []
         intent = "rag"
+        own = self.own_only(s["user"])
         if claims:
             if re.search(r"aadhaar", q): intent = "letter_ids"
+            elif re.search(r"\bfraud\b|\bflag(ged)?\b", q): intent = "fraud_flag"
             elif re.search(r"\bfax\b", q): intent = "fax"
             elif re.search(r"odometer", q): intent = "odometer"
             elif re.search(r"referred to a claims manager|refer(red)? .*before .*assess", q): intent = "referral"
             elif re.search(r"chat|what time|time did", q): intent = "chat_time"
             elif re.search(r"physical survey|survey(ed)? physically|on photos|photographs", q): intent = "survey_type"
+            elif records.claim_fact(q): intent = "claim_fact"
             elif re.search(r"complain|grievance|resolve", q): intent = "grievance_deadline"
             elif re.search(r"\bsiu\b", q): intent = "siu"
             elif re.search(r"phone|mobile|email|contact", q): intent = "contact"
-            elif re.search(r"remark|surveyor (said|says|note)", q): intent = "remarks"
+            elif re.search(r"remark|surveyor('s)? (said|says?|notes?|wrote|find|found)", q): intent = "remarks"
             elif re.search(r"authority|who (can|may|has|should) approve|approver|approve the payable", q): intent = "approver"
             elif re.search(r"on time|\blate\b|intimated", q): intent = "intimation"
-            elif re.search(r"pay|payable|owe|amount|how much|admissible|settle", q): intent = "payable"
+            elif records.policy_fact(q): intent = "policy_fact"
+            elif re.search(r"pay|payable|owe|amount|how much|admissible|settle|deduct|depreciation|working|breakdown|calculat|\bwhy\b.*\b(less|lower|reduced|low)\b", q): intent = "payable"
             elif re.search(r"status|where is|update on", q): intent = "status"
             else: intent = "status"
-        elif records := self.records_question(s):
-            intent = "count" if records == "count" else "no_count"
-        elif POLICY_RE.search(s["question"]) and re.search(r"report|intimat|how (many|soon|long)", q):
+        elif asked := self.records_question(s):
+            intent = "count" if asked == "count" else "no_count"
+        elif POLICY_RE.search(s["question"]) and re.search(r"report|intimat|how (many days|soon|long)", q):
             intent = "policy_deadline"
+        elif (POLICY_RE.search(s["question"]) or own and re.search(r"\bmy\b|\bdo i have\b|\bi have\b.*\?", q) and not versions.dates(q)[0]
+              and not re.search(r"\b(if|will|can|should|have to|every|depreciat\w*|after|go(es)? (up|down)|increas\w*|chang\w*|affect\w*|drops?|reduc\w*|exceeds?)\b", q)) and records.policy_fact(q):
+            intent = "policy_fact"
+        elif records.policy_fact(q) == "wording" and versions.dates(q)[0] and not versions.named(q):
+            intent = "which_wording"
         elif GARAGE_RE.search(s["question"]) and re.search(r"labour|rate|painting|denting", q):
             intent = "labour_rate"
         elif GARAGE_RE.search(s["question"]) and re.search(r"cashless|network", q):
             intent = "garage"
-        elif s["user"]["role"] == "customer" and re.search(r"\bmy claim\b", q) and re.search(r"status|where|update", q):
+        elif own and re.search(r"\bmy claims?\b", q) and re.search(r"status|where|update|how much (will|do|did|am|can|is)|payable amount|when will i (get|be)|why was", q) \
+                or own and re.search(r"\b(what|which|list|show)\b.*\bclaims\b.*\b(do i have|have i|are mine)\b|\b(show|list)\b( me)?( all)? my claims\b|\bmy payable amount\b", q):
             intent = "which_claim"
         return {"intent": intent}
 
     # ------------------------------------------------------------------ tools
     def tool(self, s: S):
         fn = getattr(self, "t_" + s["intent"])
-        res = self.with_warnings(s, fn(s))
+        c = self.db.claim(s["claims"][0]) if s.get("claims") else None
+        gid = GARAGE_RE.search(s["question"])
+        if s.get("claims") and not c:
+            res = self.out(f"I can't find claim {s['claims'][0]} in LaneSure's records.", "not_found", ["database: claims"])
+        elif c and not self.owns(s["user"], c) and s["intent"] not in ("status", "payable"):
+            res = self.refuse("A written authorisation lets me share only the claim's status and payable amount with you (Manual 9.5).")
+        elif s["intent"] in ("garage", "labour_rate") and not self.db.garage(gid.group(0).upper()):
+            res = self.out(f"I can't find garage {gid.group(0).upper()} in LaneSure's records.", "not_found", ["database: garages"])
+        else:
+            res = self.with_warnings(s, fn(s))
         if s.get("conversation_id") and s.get("claims"):
             self.memory[s["conversation_id"]] = s["claims"][0]
         return {"result": res}
@@ -278,9 +318,59 @@ class Assistant:
         open_ = [c for c in mine if c["status"] not in ("settled", "rejected")] or mine
         if not open_:
             return self.out("I can't find any claims on your policies.", "not_found", ["database: claims, policies"])
+        if len(open_) == 1 and not re.search(r"\bclaims\b", s["question"], re.I):
+            one = {**s, "claims": [open_[0]["claim_no"]]}
+            return self.t_payable(one) if re.search(r"how much|payable", s["question"], re.I) else self.t_status(one)
         listing = ", ".join(f"{c['claim_no']} ({c['status']})" for c in open_)
-        return self.out(f"You have more than one claim. Which one do you mean? Your open claims are: {listing}. (Manual 14.5)",
+        kind = "open claims" if open_[0]["status"] not in ("settled", "rejected") else "claims"
+        if re.search(r"\bclaims\b", s["question"], re.I):
+            return self.out(f"Your {kind} are: {listing}." if len(open_) > 1 else f"You have one claim to show: {listing}.", None, ["database: claims, policies"])
+        return self.out(f"You have more than one claim. Which one do you mean? Your {kind} are: {listing}. (Manual 14.5)",
                         None, ["database: claims, policies", "16_Motor_Claims_Manual_2026.pdf, section 14.5"])
+
+    def t_claim_fact(self, s):
+        q = s["question"].lower()
+        ans, value, tables = records.answer_claim(self.db, self.db.claim(s["claims"][0]), records.claim_fact(q), q)
+        return self.out(ans, value, [f"database: {tables}"])
+
+    def t_fraud_flag(self, s):
+        c = self.db.claim(s["claims"][0])
+        return self.out(f"Claim {c['claim_no']} {'carries' if c['fraud_flag'] else 'does not carry'} a fraud flag. Its status is {c['status']}. "
+                        "Never tell the customer about a flag (SOP section 7).", "yes" if c["fraud_flag"] else "no", ["database: claims", "04_Claims_Desk_SOP.docx, section 7"])
+
+    def t_policy_fact(self, s):
+        """A fact from the policy record: of the claim or policy named, else of the customer's own policies."""
+        q = s["question"].lower(); pn = POLICY_RE.search(s["question"])
+        if s.get("claims"):
+            mine = [self.db.policy(self.db.claim(s["claims"][0])["policy_no"])]
+        elif pn:
+            mine = [self.db.policy(self.norm_policy(pn.group(0)))]
+        else:
+            mine = self.db.customer_policies(s["user"]["id"])
+        if not mine or not mine[0]:
+            return self.out("I can't find that policy in LaneSure's records.", "not_found", ["database: policies"])
+        said, values, src = [], [], ["database: policies"]
+        for p in mine:
+            v = self.rules.version_on(dt.date.fromisoformat(p["start_date"]))
+            name = records.policy_fact(q)
+            if name == "compulsory":
+                value = self.rules.compulsory_deductible(v, p["engine_cc"]); src.append(f"{self.rules.wording_file(v)}, Schedule B")
+                text = f"has a compulsory deductible of {T.inr(value)} on every own-damage claim: the car has {p['engine_cc']:,} cc and wording {v} applies"
+            else:
+                text, value = records.answer_policy(p, v, name, q)
+            said.append(f"Policy {p['policy_no']} {text}."); values.append(value)
+            if name == "wording":
+                src.append(f"{self.rules.wording_file(v)}, clause A2")
+        return self.out(" ".join(said), values[0] if len(set(values)) == 1 else None, src)
+
+    def t_which_wording(self, s):
+        found, why = self.governing(s["question"])
+        if not found:
+            first = min(a for a, _ in self.rules.version_dates.values())
+            return self.out(f"A policy that started before {T.fmt_date(first)} follows the wording in force on that day (clause A2), and that wording is not in LaneSure's documents here.", "not_found", [])
+        files = [self.rules.wording_file(v) for v in found]
+        return self.out(f"Wording {' or '.join(found)} ({', '.join(files)}) governs the policy, because {why}. The start date decides, not the date of the loss (clause A2).",
+                        found[0] if len(found) == 1 else None, [f"{f}, {loc}" for f in files for loc in ("clause A1", "clause A2")])
 
     def t_payable(self, s):
         cn = s["claims"][0]; p = T.payable(self.db, self.rules, cn)
@@ -449,22 +539,69 @@ class Assistant:
                         + f" Findings: {t[:400]}", "yes" if yes else "no", [f"{S_[0]['file']}, {cn}"])
 
     def t_policy_deadline(self, s):
-        pn = POLICY_RE.search(s["question"]).group(0); p = self.db.policy(pn)
-        if s["user"]["role"] == "customer" and p and p["customer_id"] != s["user"]["id"]:
-            return self.refuse("I can only discuss your own policies.")
-        start = dt.date.fromisoformat(p["start_date"])
-        v = "v5" if start >= dt.date(2026, 12, 15) else "v4" if start >= dt.date(2026, 10, 1) else "v3"
+        pn = self.norm_policy(POLICY_RE.search(s["question"]).group(0)); p = self.db.policy(pn)
+        if not p:
+            return self.out(f"I can't find policy {pn} in LaneSure's records.", "not_found", ["database: policies"])
+        v = self.rules.version_on(dt.date.fromisoformat(p["start_date"]))
         n, unit = self.rules.intimation_limit(v); wf = self.rules.wording_file(v)
-        return self.out(f"You have {n} {unit} from the loss to report a claim. Your policy started on {p['start_date']}, so wording {v} "
+        return self.out(f"{'You have' if s['user']['role'] == 'customer' else 'The customer has'} {n} {unit} from the loss to report a claim. {'Your' if s['user']['role'] == 'customer' else 'The'} policy started on {T.fmt_date(dt.date.fromisoformat(p['start_date']))}, so wording {v} "
                         f"governs it for the whole policy year (clause A2), and its clause F1 sets {n} {unit}.", f"{n} {unit}",
                         [f"{wf}, clause F1", f"{wf}, clause A2", "database: policies"])
 
-    def parse_when(self, q):
-        d = T.parse_date(q)
-        return d or T.TODAY
+    @staticmethod
+    def parse_when(q):
+        """The day a question is about: the day of the event it names, else today. A policy start date counts only when it is still to
+        come, because a policy that started last year is still asked about under today's circulars."""
+        start, event = versions.dates(q)
+        return event or (start[0] if start and start[0] > T.TODAY else T.TODAY)
+
+    def governing(self, q, user=None):
+        """(wording versions the question falls under, why or None). None: nothing in the question or the customer's record says, so the
+        newest wording is used and the answer says what older policies get. An empty list: older than every wording on file."""
+        named = versions.named(q)
+        if named:
+            return [v for v in named if self.rules.wording_file(v)], "the question names it"
+        if re.search(r"\b(current|latest|newest|new) (private car |car |policy )*wording\b", q, re.I):
+            return [self.rules.version_on(T.TODAY)], "it is the current wording"
+        pn = POLICY_RE.search(q)
+        p = self.db.policy(self.norm_policy(pn.group(0))) if pn else None
+        start, event = versions.dates(q)
+        start = (dt.date.fromisoformat(p["start_date"]),) * 2 if p else start
+        if start:
+            found = [v for v in dict.fromkeys(map(self.rules.version_on, start)) if v]
+            if not p and re.search(r"\b(before|after)\b", q, re.I):
+                return found, "of the policy start date in the question"
+            return found, f"the policy started on {T.fmt_date(start[0])}" if start[0] == start[1] and start[0] <= T.TODAY else \
+                f"the policy starts on {T.fmt_date(start[0])}" if start[0] == start[1] else f"the policy started between {T.fmt_date(start[0])} and {T.fmt_date(start[1])}"
+        if user and self.own_only(user):
+            days = sorted(p["start_date"] for p in self.db.customer_policies(user["id"]))
+            own = {self.rules.version_on(dt.date.fromisoformat(d)) for d in days}
+            if len(own) == 1 and None not in own:
+                return list(own), f"your policy started on {T.fmt_date(dt.date.fromisoformat(days[-1]))}"
+        newest = event if event and event < T.TODAY else T.TODAY      # a policy cannot start after the loss it is asked about
+        return [self.rules.version_on(newest) or self.rules.version_on(T.TODAY)], None
+
+    @functools.cached_property
+    def version_changes(self):
+        """{clause: {version: (whole text, [its own phrases that another version prints differently])}} for the clauses that changed."""
+        texts, out = {}, {}
+        for c in self.chunks:
+            if c["doc_type"] == "wording" and c["status"] == "in_force" and re.match(r"(clause [B-Z]|Schedule)", c["locator"]):
+                texts.setdefault(c["locator"], {})[c["version"]] = FOOT_RE.sub("", c["text"])
+        for loc, by in texts.items():
+            for v, text in by.items():
+                a, mine = text.split(), []
+                for other in by.values():
+                    if other != text:
+                        for op, i, j, _, _ in difflib.SequenceMatcher(None, a, other.split(), autojunk=False).get_opcodes():
+                            if op != "equal" and i < j and " ".join(a[i:j]) not in mine:
+                                mine.append(" ".join(a[i:j]))
+                if len({" ".join(x.split()) for x in by.values()}) > 1:
+                    out.setdefault(loc, {})[v] = (" ".join(a), mine)
+        return out
 
     def t_garage(self, s):
-        gid = GARAGE_RE.search(s["question"]).group(0); on = self.parse_when(s["question"])
+        gid = GARAGE_RE.search(s["question"]).group(0).upper(); on = self.parse_when(s["question"])
         state, srcs, _ = self.rules.garage_status(gid, on)
         g = self.db.garage(gid)
         name = f"{g['name']} ({g['city']})" if g else gid
@@ -475,7 +612,7 @@ class Assistant:
                         srcs + ["16_Motor_Claims_Manual_2026.pdf, section 12.1"])
 
     def t_labour_rate(self, s):
-        gid = GARAGE_RE.search(s["question"]).group(0); g = self.db.garage(gid); q = s["question"].lower()
+        gid = GARAGE_RE.search(s["question"]).group(0).upper(); g = self.db.garage(gid); q = s["question"].lower()
         op = next((o for o in ["Painting", "Denting", "Bumper refit", "Windshield fitting", "Wheel alignment", "Engine overhaul"]
                    if o.split()[0].lower()[:5] in q), "Painting")
         rows = [c for c in self.chunks if c["file"].startswith("26_Labour") and c["status"] == "in_force"
@@ -544,9 +681,10 @@ class Assistant:
 
     def eligible(self, c, role, on=T.TODAY):
         return self.in_effect(c, on) and not c.get("no_effect") and c["insurer"] == "LaneSure" and (c["access"] == "all" or role == "claims_manager") \
+            and (role in ("claims_executive", "claims_manager") or c["doc_type"] not in STAFF_ONLY) \
             and c["doc_type"] not in ("notice", "it_export", "regional_memo")
 
-    def retrieve(self, q, role, k=10):
+    def retrieve(self, q, role, k=10, user=None, govern=None):
         ql = q.lower(); on = self.parse_when(q)
         for a, b in SYN.items():
             if a in ql:
@@ -557,9 +695,13 @@ class Assistant:
             pool += [c for c in self.chunks if "endorsement E-" in c["locator"] and not self.eligible(c, role, on)]
         if re.search(r"next year|addendum|rate card|upcoming|in future|new rates?\b|\b(20(2[7-9]|[3-9]\d))\b", ql):
             pool += [c for c in self.chunks if c["doc_type"] == "addendum" and c["status"] == "in_force" and not self.eligible(c, role, on)]
-        # wording version filter: "current wording" or "starts today" -> the newest version in force today
-        if re.search(r"current (private car )?wording|starts today|start(ed|s)? on or after 15 december|16 december 2026", ql):
-            pool = [c for c in pool if c["doc_type"] != "wording" or c["version"] == "v5"]
+        # only the wording that governs the policy asked about is searched
+        govern = self.governing(q, user)[0] if govern is None else govern
+        pool = [c for c in pool if c["doc_type"] != "wording" or c["version"] in govern]
+        # numbers that only say which policy is meant would match dates and row numbers in other papers
+        ql = POLICY_RE.sub(" ", ql)
+        if (start := versions.dates(q)[0]) and start[0] <= T.TODAY:
+            ql = versions.DATE_RE.sub(" ", versions.plain(ql))
         toks = [stem_all(c["file"].split(".")[0].replace("_", " ") + " " + c["locator"] + " " + c["text"]) for c in pool]
         bm = BM25Okapi(toks, b=0.4)   # weaker length penalty: schedules and long clauses still rank
         if self.everyday_words:
@@ -582,7 +724,7 @@ class Assistant:
         for c in top[:3]:
             n = idx.get(id(c))
             for j in (n - 1, n + 1) if n is not None else ():
-                if 0 <= j < len(self.chunks) and self.chunks[j]["file"] == c["file"] and self.eligible(self.chunks[j], role, on):
+                if 0 <= j < len(self.chunks) and self.chunks[j]["file"] == c["file"] and self.eligible(self.chunks[j], role, on) and self.chunks[j]["version"] in (None, *govern):
                     add(nbrs, self.chunks[j])
         # 1. cross-references: a manual section pulls in the Annexure C endorsements that amend it
         xref = []
@@ -592,12 +734,24 @@ class Assistant:
                 for e in pool:
                     if f"amends section {m.group(1)}" in e["locator"]:
                         add(xref, e)
+        # a circular that points to a rule ("the limit in SOP section 4") pulls in that rule
+        for c in top[:6]:
+            if c["doc_type"] == "circular":
+                named = {("sop", f"section {n}") for n in re.findall(r"\bSOP section (\d{1,2})\b", c["text"])}
+                named |= {("manual", f"section {n}") for n in re.findall(r"\bsection (\d{1,2}\.\d{1,2}) of the Motor Claims Manual", c["text"])}
+                for e in pool:
+                    if (e["doc_type"], e["locator"]) in named:
+                        add(xref, e)
         # an add-on in the best three brings all its clauses, so that "the wording sets no limit" can be checked
         covers = {c["addon"] for c in top[:3] if c.get("addon")}
         clauses = []
         for c in pool:
             if c.get("addon") in covers:
                 add(clauses, c)
+        for n in {n for c in clauses + top[:3] if c.get("addon") for n in re.findall(r"\bclause [A-Z]\d{1,2}A?\b", c["text"])}:
+            for c in pool:
+                if c["doc_type"] == "wording" and c["locator"] == n and n in self.version_changes:
+                    add(clauses, c)
         # 2. defined terms: a chunk that uses a term defined in Manual section 1 (e.g. "Metro City") pulls in the definition
         defs = []
         for c in top[:6] + xref:
@@ -625,7 +779,7 @@ class Assistant:
         except Exception:
             return False
 
-    def checked_facts(self, q, hits):
+    def checked_facts(self, q, hits, user=None):
         """What the labels already settle about the excerpts: (lines for the model, test that a reply agrees with them)."""
         lines, on = [], self.parse_when(q)
         covers = {c["addon"]: c["rupee_limit"] for c in hits[:3] if c.get("addon")} if LIMIT_RE.search(q) else {}
@@ -634,6 +788,13 @@ class Assistant:
         for x in no_limit:
             lines.append(f"every clause of the {x} add-on is shown above, and its wording states no rupee limit. If the question is whether "
                          "there is one, value is \"no\", not \"not_found\".")
+        govern, why = self.governing(q, user)
+        if why and len(govern) == 1:
+            lines.append(f"{why}, so wording {govern[0]} governs (clause A2). Answer from wording {govern[0]} only. A figure for another wording version, "
+                         "in a rate table, the FAQ or a call, does not apply.")
+        elif len(govern) > 1:
+            lines.append(f"{why}, and wordings {', '.join(govern)} are shown above. Say what each one gives.")
+        referred = self.referred(hits)
         old, new, deciding = set(), set(), [c for c in hits if c.get("addon") in no_limit][:1]
         for n, c in enumerate(hits):
             r = c.get("replaces")
@@ -641,6 +802,8 @@ class Assistant:
                 scope = f" for {r['scope']} claims" if r["scope"] else ""
                 lines.append(f"{c['file']} is in force since {T.fmt_date(dt.date.fromisoformat(r['from']))}. It replaces the limit of "
                              f"{' / '.join(map(T.inr, r['old']))}{scope}, wherever an excerpt still prints it, with {' / '.join(map(T.inr, r['new']))}.")
+                if r["scope"] and not re.search(rf"\b{r['scope']}\b", q, re.I):
+                    lines.append(f"for a claim that is not a {r['scope']} claim, the limit of {' / '.join(map(T.inr, r['old']))} still applies.")
                 if not r["scope"] or re.search(rf"\b{r['scope']}\b", q, re.I):
                     old |= set(r["old"]); new |= set(r["new"])
                     deciding.append(c)
@@ -657,6 +820,8 @@ class Assistant:
             lines.append(f"{c['file']}, {c['locator']} names the item asked about, so the {c['addon']} add-on changes nothing for it: "
                          f"\"{c['text'].split(': ', 1)[-1]}\"")
 
+        deciding += referred
+
         def agrees(j):
             val = self.short_value(j["value"], j["answer"], q)
             if HOW_MUCH_RE.search(q):
@@ -667,9 +832,53 @@ class Assistant:
                 return False
             if isinstance(val, str) and YES_NO_QUESTION_RE.search(q) and not HOW_MUCH_RE.search(q) and short_word(val) not in ("yes", "no", "not_found"):
                 return False
+            if len(govern) == 1 and self.other_version(val, govern[0], [c for c in hits if c["doc_type"] == "wording"][:1] + referred):
+                return False
             said = {int(n) for n in re.findall(r"\d+", str(val).replace(",", ""))}
             return not said & old or bool(said & new)
         return "".join(f"\n\nChecked: {x}" for x in lines), agrees, deciding
+
+    def referred(self, hits):
+        """Clauses that changed between wordings and that a clause of the add-on asked about points to: K2 leaves the limit to clause C4A."""
+        covers = {c["addon"] for c in hits[:3] if c.get("addon")}
+        named = {n for c in hits if c.get("addon") in covers for n in re.findall(r"\bclause [A-Z]\d{1,2}A?\b", c["text"])}
+        return [c for c in hits if c["doc_type"] == "wording" and c["locator"] in named and c["locator"] in self.version_changes]
+
+    def other_version(self, val, version, hits):
+        """True when a figure is one that only another version of these clauses prints."""
+        for c in hits:
+            by = self.version_changes.get(c["locator"]) if c["doc_type"] == "wording" else None
+            if by and version in by:
+                wrong = {f for v, (_, parts) in by.items() if v != version for f in self.figures(" ".join(parts))} - set(self.figures(by[version][0]))
+                if set(self.figures(f"₹{val}" if isinstance(val, int) else str(val))) & wrong:
+                    return True
+        return False
+
+    def version_note(self, q, user, val, cite):
+        """One line on the wording behind an answer: which one governs and why, or, when nobody said when the policy started, what
+        an older policy gets instead."""
+        govern, why = self.governing(q, user)
+        clauses = [c for c in cite if c["doc_type"] == "wording" and c["version"] in govern]
+        if len(govern) != 1 or not clauses:
+            return ""
+        v = govern[0]
+        if why and why not in ("the question names it", "it is the current wording"):
+            return f"\n\nWording {v} applies because {why} (clause A2)."
+        if why:
+            return ""
+        got = set(self.figures(f"₹{val}" if isinstance(val, int) else str(val)))
+        for c in clauses:
+            by = self.version_changes.get(c["locator"], {})
+            if v in by and got & set(self.figures(" ".join(by[v][1]))):
+                olds = {x: by[x][0] for x in by if x != v and by[x][0] != by[v][0]}
+                for x, text in sorted(olds.items()):
+                    words_, last = text.split(), self.rules.version_dates[x][1]
+                    phrases = [p for p in by[x][1] if set(self.figures(p + " ")) or re.search(r"\d|full", p)]
+                    spots = [" ".join(words_[max(0, i - 5): i + len(p.split()) + 3]) for p in phrases for i in range(len(words_)) if words_[i: i + len(p.split())] == p.split()]
+                    if spots:
+                        return (f"\n\nThis is for policies that start on or after {T.fmt_date(self.rules.first_with(c['locator'], v, by))}. For a policy that started from "
+                                f"{T.fmt_date(self.rules.version_dates[x][0])} to {T.fmt_date(last)}, {c['locator']} says: \"... {spots[0]} ...\"")
+        return ""
 
     def replaced_note(self, c, q):
         r = c.get("replaced_by")
@@ -773,7 +982,15 @@ class Assistant:
         key = (s["user"]["id"], role, " ".join(q.lower().split()).rstrip(" ?.!"))      # one user's answer never serves another
         if key in self.saved:
             return {"result": copy.deepcopy(self.saved[key]), "ai": {"saved": True}}
-        hits = self.retrieve(q, role)
+        hits = self.retrieve(q, role, user=s["user"])
+        govern, why = self.governing(q, s["user"])
+        if not govern and why == "the question names it":
+            return {"result": self.out("LaneSure has no such wording in force. The wordings in force are versions " + ", ".join(v[1:] for v in self.rules.version_dates)
+                                       + ". A draft has no effect on any claim (Manual 2.5).", "no" if YES_NO_QUESTION_RE.search(q) else "not_found", ["16_Motor_Claims_Manual_2026.pdf, section 2.5"])}
+        if not govern and any(c["locator"] in self.version_changes for c in self.retrieve(q, role, govern=list(self.rules.version_dates))[:3]):
+            first = min(a for a, _ in self.rules.version_dates.values())
+            return {"result": self.out(f"I can't answer that. A policy that started before {T.fmt_date(first)} follows an older wording (clause A2), "
+                                       "and LaneSure's documents here don't include it.", "not_found", [])}
         if not hits:
             return {"result": self.out("LaneSure's documents don't contain a rule that answers this, so I won't guess.", "not_found", [])}
         rank = {"wording": "1 governing policy wording", "addon_wording": "1 governing add-on wording", "circular": "2 circular",
@@ -795,7 +1012,7 @@ class Assistant:
                "sentences that quotes the deciding clause, \"value\": short answer (a number of rupees as a number, 'yes'/'no', a rate like '30%', "
                "a period like '48 hours', or 'not_found'; for 'how much / what rate / kitna' give the figure, never yes/no; a yes/no question ('Is there...', 'Does...') gets 'yes' or 'no'; the "
                "question may be in Hindi or Hinglish), \"cite\": [excerpt numbers that decide the answer, most decisive first]}")
-        facts, agrees, deciding = self.checked_facts(q, hits)
+        facts, agrees, deciding = self.checked_facts(q, hits, s["user"])
         spare = []
 
         def usable(txt):
@@ -827,7 +1044,8 @@ class Assistant:
             srcs = [f"{c['file']}, {c['locator']}" for c in cite]
             if str(val).lower() == "not_found":
                 srcs = []
-            res = self.out(j.get("answer", "") + self.set_aside(q, role, hits), val, srcs)
+            note = self.version_note(q, s["user"], val, cite)
+            res = self.out(j.get("answer", "") + self.set_aside(q, role, hits) + note, val, srcs)
             if len(self.saved) >= MAX_SAVED:
                 self.saved.pop(next(iter(self.saved)), None)
             self.saved[key] = copy.deepcopy(res)

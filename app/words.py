@@ -51,7 +51,7 @@ WORDS = {      # everyday word or phrase (a regular expression) -> words the doc
     r"(tell|told|call|called|phone|inform|batana|batana|batau|report)( you| us| karna| padega)*.{0,25}(crash|accident|week|days?|about it|ghante|time)|(by when|kitne (din|ghante)).{0,40}(tell|call|phone|batana|report)|extra time to tell": "intimate intimation within hours loss",
     r"reported .{0,15}late|(days?|weeks?) late|forgot to (call|tell|report)": "late intimation referred",
     r"how (often|regularly)|nobody calls|not heard|heard nothing|hear from you|anything new|nothing new": "update customer every hours open",
-    r"unhappy|complain\w*|grumbl\w*|angry|shikayat|khush nahi": "grievance complaint",
+    r"unhappy|appeal\w*|challenge|complain\w*|grumbl\w*|angry|shikayat|khush nahi": "grievance complaint",
     r"sort (it|this) out|jawab": "resolves within days", r"disagree|next step|go to next|aage kisse|not happy with (the|your) (answer|reply)": "not satisfied escalated grievance officer",
     r"middle of the night|(at |around )?(11|12|1|2|3|4) (in the morning|at night|am)|midnight|raat": "night-time loss",
     r"kilomet(re|er)s|kms?|mileage|meter shows": "odometer reading km",
@@ -64,7 +64,15 @@ WORDS = {      # everyday word or phrase (a regular expression) -> words the doc
     r"suspicious|fishy|fake|cheat\w*": "fraud signals flag", r"settlement form": "discharge voucher", r"stored|kept for": "kept years",
     r"after an accident|sab kaagaz|what should i send|which papers": "documents needed claim form",
     # parts
-    r"windscreens?|sheesha|window": "glass", r"steel|doors?|bonnet|metal": "metal parts vehicle age", r"tyres?|batter(y|ies)": "tyres tubes batteries",
+    r"windscreens?|windshields?|sheesha|window": "glass", r"steel|doors?|bonnet|metal": "metal parts vehicle age", r"tyres?|batter(y|ies)": "tyres tubes batteries",
+    r"bumpers?|headl(?:amps?|ights?)|tail ?l(?:amps?|ights?)|fog ?l(?:amps?|ights?)|grill?e?|mirrors?": "plastic parts",
+    r"deduct(?:ed|ion)? (?:for|on|from) (?:a |an |the |my )?\w+": "depreciation rate schedule parts replaced",
+    r"(?:which|what) (?:documents?|papers?|paperwork)|documents? (?:must|should|do i|does|to submit|are needed|needed|required)": "documents needed claim form driving licence registration certificate repair invoice",
+    r"depreciation (?:applies|rate|on|for)|rate of depreciation": "depreciation schedule parts replaced",
+    r"how long .{0,30}\b(?:pay|settle|paid)|take to (?:pay|settle)": "settles admissible claim within days receiving last document",
+    r"who (?:can|may|is allowed to) (?:call|ask|speak|talk|enquire)|(?:brother|sister|wife|husband|friend|son|daughter|father|mother|uncle) (?:can |may )?(?:call|ask)": "discusses claim only policyholder person authorised in writing",
+    r"status (?:of )?(?:\w+ )?mean|(?:intimated|surveyed|assessed|approved|settled|referred) mean": "claim statuses reported surveyed assessed approved settled rejected referred",
+    r"which (?:one )?(?:applies|wins|counts|is right)|differ|conflict|contradict\w*": "prevails",
     r"gaadi": "vehicle", r"reported|report a loss": "intimate intimation", r"badal\w*": "replaced", r"purani|old car": "vehicle age", r"driv(e|es|er|ing) by|chala\w*": "driven driver",
 }
 WORDS = [(re.compile(rf"\b(?:{a})\b", re.I), b) for a, b in WORDS.items()]
