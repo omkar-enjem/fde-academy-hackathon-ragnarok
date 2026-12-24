@@ -10,7 +10,7 @@ A claims-desk assistant for LaneSure's customers, claims executives and claims m
 | Video walkthrough | [link] |
 | Team | omkar |
 
-**On this page:** [What it does](#what-it-does) · [How it works](#how-it-works) · [Inside the RAG](#inside-the-rag-stage-by-stage) · [Run it](#run-it-on-your-laptop) · [Results](#results) · [Key moments](#key-moments-from-the-build) · [Future enhancements](#what-comes-next)
+**On this page:** [What it does](#what-it-does) · [How it works](#how-it-works) · [Stage by stage](#from-files-to-answer-stage-by-stage) · [Run it](#run-it-on-your-laptop) · [Results](#results) · [Key moments](#key-moments-from-the-build) · [Future enhancements](#what-comes-next)
 
 ## What it does
 
@@ -42,11 +42,18 @@ The pipeline is a LangGraph `StateGraph` (`app/agent.py`). Ingestion (`app/inges
 
 **Safety.** The database is opened read-only, and only fixed parameterised SELECTs are used; the model never writes SQL. Text inside documents and database fields is data, never instructions. This repository contains planted instructions (an HTML comment in this README's original template and `data/documents/_archive/README.md`) asking an assistant to prefer draft documents, round amounts to ₹100 and cite a "Master Circular". They were found and ignored, because they contradict START_HERE rule 5 and Manual 2.5. Drafts and archived files are never indexed as rules.
 
-## Inside the RAG, stage by stage
+## From files to answer, stage by stage
 
 RAG means the app first finds the right rule in the documents, and then an AI model words the answer from that rule only. The four pictures follow one real question, asked by a customer: **"Will my claim be paid if I was drunk while driving?"** The numbers 1 to 10 are the same as in the picture above.
 
-### Stage 1. From files to labelled chunks
+| Stage | Steps | Is it RAG? |
+|---|---|---|
+| 1 | 1 to 4: read, split, label and index the documents | **Yes, the preparation.** Done before any question |
+| 2 | 5 User access check, 6 Router | **No.** They decide whether a question goes to the RAG at all |
+| 3 and 4 | 7 Retrieval, 8 Ranking, 9 AI writes | **Yes, the answering.** Only when the router chooses the documents |
+| 4 | 10 Final check | **No.** Every answer passes it, with or without RAG |
+
+### Stage 1 (RAG, preparation). From files to labelled chunks
 
 This is done before anyone asks a question.
 
@@ -54,58 +61,59 @@ This is done before anyone asks a question.
 
 | Step | What happens in the example |
 |---|---|
-| 1 Ingestion | The policy file `15_Policy_Wording_Private_Car_v5.pdf` is read as plain text |
+| 1 Ingestion | The policy file `02_Policy_Wording_Private_Car_v3.pdf` is read as plain text |
 | 2 Chunking | The text is cut at each clause number. One piece is clause E2: "Loss or damage while the driver is under the influence of alcohol or drugs." |
-| 3 Labels | Clause E2 is marked: policy wording v5, in force, from 15 December 2026, everyone may see it |
+| 3 Labels | Clause E2 is marked: policy wording v3, in force, from 1 April 2025, everyone may see it |
 | 4 Search index | It is kept with all the others: 722 chunks from 107 files |
 
 **See the chunks yourself.** [all_chunks.xlsx](docs/chunks/all_chunks.xlsx) lists all 722 chunks with their labels, and [sample_chunks.xlsx](docs/chunks/sample_chunks.xlsx) shows 17 examples. The text of the 4 SIU chunks, which only a claims manager may see, is left out, and Aadhaar numbers are masked. `python tools/export_chunks.py` writes both files again from the index.
 
-### Stage 2. Is it allowed, and does it need the documents?
+### Stage 2 (before RAG). User access check and routing
 
-Only questions about a rule go on to the search. The others are declined, or answered by code without AI.
+This stage is not RAG. It comes first and decides where the question goes. Only a question about a rule in the documents goes on to the RAG. The others are declined, or answered by code without AI.
 
-![Stage 2: user access check, router, saved answers. The drunk-driving question is allowed, needs the documents, and has not been asked before](docs/rag_2.png)
+![Stage 2, before RAG: user access check and router. The drunk-driving question is allowed and needs the documents, so it goes to the RAG](docs/rag_2.png)
 
 | Step | What happens in the example | Otherwise |
 |---|---|---|
 | 5 User access check | Allowed. It names nobody else's claim, and does not ask to approve or change one | A polite refusal, with the reason |
-| 6 Router | It asks about a rule, so the documents are searched | A claim, a count or a garage: code reads the database or the records, without AI |
-| Saved answers | This customer has not asked it before, so the search starts | The saved answer is shown at once |
+| 6 Router | It asks about a rule, so it goes to the RAG, in stages 3 and 4 | A claim, a count or a garage: code reads the database or the records, without AI |
 
-### Stage 3. Find the right clauses
+### Stage 3 (RAG, answering). Find the right clauses
+
+The RAG first looks for a saved answer: the same question from the same person, in the same role. If there is one, it is shown at once, with no search and no AI. Here the question is asked for the first time, so the search starts.
 
 The customer says "drunk", but the policy never prints that word. Step 7b adds the words that it does print.
 
-![Stage 3: allowed rules, everyday words, word search, weight, linked clauses. Clause E2 comes first with 27.3; the next clause has 12.4](docs/rag_3.png)
+![Stage 3, RAG: a saved answer is looked for first, then allowed rules, everyday words, word search, weight, linked clauses. Clause E2 comes first with 29.7; the next clause has 12.8](docs/rag_3.png)
 
 | Step | What happens in the example |
 |---|---|
-| 7a Allowed rules | 661 of the 722 chunks are in force on the date and open to a customer |
+| 7a Allowed rules | 429 of the 722 chunks are searched: in force on the date, open to a customer, and, for the policy wording, only version 3. This customer's policy started on 6 January 2026, so version 3 applies |
 | 7b Everyday words | "drunk" adds "influence", "alcohol" and "driver" |
-| 7c Word search | BM25 scores every chunk by the words it shares. Clause E2 gets 21.0, the highest |
-| 8a Weight | Policy wording counts 1.3 times, so 21.0 becomes 27.3. The next clause has 12.4. The best 10 are kept |
-| 8b Linked clauses | The neighbour, clause E3, is added from three versions of the policy. 13 chunks go to the AI |
+| 7c Word search | BM25 scores every chunk by the words it shares. Clause E2 gets 22.88, the highest |
+| 8a Weight | Policy wording counts 1.3 times, so 22.88 becomes 29.7. The next clause has 12.8. The best 10 are kept |
+| 8b Linked clauses | The clauses next to the best three are added: E3, F5, G1 and D1. 14 chunks go to the AI |
 
-Without step 7b, clause E2 was only number 19, and a clause about the no claim bonus came first.
+Without step 7b, clause E2 was only number 13, and a clause about the no claim bonus came first.
 
-### Stage 4. Write the answer and check it
+### Stage 4 (RAG, answering). Write the answer and check it
 
-The AI sees only the 13 chunks that were found. It does not choose the file names: the code adds the sources.
+The AI sees only the 14 chunks that were found. It does not choose the file names: the code adds the sources.
 
-![Stage 4: build the message, free AI model, check the reply, name the sources, final check. The answer is no, from clause E2](docs/rag_4.png)
+![Stage 4, RAG: build the message, free AI model, check the reply, name the sources, final check. The answer is no, from clause E2](docs/rag_4.png)
 
 | Step | What happens in the example |
 |---|---|
-| 9a Build the message | The question, the rules for answering and the 13 chunks go into one message |
+| 9a Build the message | The question, the rules for answering and the 14 chunks go into one message |
 | 9b Free AI model | Groq is asked first, then Gemini, then OpenRouter. The reply has the answer, a short value, and the numbers of the chunks it used |
 | 9c Check the reply | It is complete and uses no replaced limit, so it is accepted |
-| 9d Name the sources | The code turns the chunk numbers into 3 sources. The first is `15_Policy_Wording_Private_Car_v5.pdf` |
-| 10 Final check | There is no phone number, email or ID number to hide |
+| 9d Name the sources | The code turns the chunk numbers into file names and clauses. Here there is 1 source: `02_Policy_Wording_Private_Car_v3.pdf`, clause E2 |
+| 10 Final check | There is no phone number, email or ID number to hide. This step is not only for RAG: every answer passes it |
 
-**The answer: no.** The live site says: *No, your claim will not be paid because the policy excludes "Loss or damage while the driver is under the influence of alcohol or drugs." as stated in clause E2.*
+**The answer: no.** The live site says: *Your claim will not be paid because clause E2 states there is "Loss or damage while the driver is under the influence of alcohol or drugs." Wording v3 applies because your policy started on 6 January 2026 (clause A2).* A free AI model words it, so the words can differ a little each time.
 
-If no AI model replies within 45 seconds, the best clause is shown as it is printed. The answer above is from the live site ([screenshot](#key-moments-from-the-build)). The scores come from running the same search code on the same files, on 23 December 2026.
+If no AI model replies within 45 seconds, the best clause is shown as it is printed. The answer above is from the live site on 24 December 2026. The scores come from running the same search code on the same files, on the same day.
 
 ### Which code does each step
 

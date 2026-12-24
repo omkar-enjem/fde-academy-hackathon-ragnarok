@@ -26,8 +26,9 @@ Designed 19 December 2026, brought in line with the code on 23 December 2026. Se
 
 - **Ranking (step 8) is done by fixed rules.** There is no separate reranking model: each match score is multiplied by a weight for the type of document, the best 10 clauses are kept, and the clauses they refer to are added (section 5).
 - **`POST /ask` has no login,** because the scoring tool sends the ID and role itself. The login protects the web page only (Decision 11).
-- The picture is drawn by `tools/draw_architecture.py`, which writes `docs/architecture.svg`, the picture of planned work in section 14, and the four RAG stage pictures. `docs/architecture.png` is a copy of it as an image.
-- **The RAG, stage by stage:** the [README](../README.md#inside-the-rag-stage-by-stage) follows one real question through every step, with the words added, the scores and the clause chosen.
+- The picture is drawn by `tools/draw_architecture.py`, which writes `docs/architecture.svg`, the picture of planned work in section 14, and the four stage pictures. `docs/architecture.png` is a copy of it as an image.
+- **Which steps are RAG:** steps 1 to 4 prepare the documents, and steps 7 to 9 answer from them. Steps 5 and 6 are not RAG: they check the user and decide whether a question goes to the RAG at all. Step 10 checks every answer.
+- **Stage by stage:** the [README](../README.md#from-files-to-answer-stage-by-stage) follows one real question through every step, with the words added, the scores and the clause chosen.
 
 The three small pictures below show the details, in the order things happen.
 
@@ -149,7 +150,7 @@ Authority is not a separate field. It follows from `doc_type`: wording and add-o
 
 ## 5. Retrieval
 
-1. **Filter first** on metadata: insurer is LaneSure, access allowed for the role, and in force on the date in the question (or 18 December 2026, the scenario date). Drafts, proposals, withdrawn rules and rules that have not started are left out, as are limits marked `no_effect`. Proposed or withdrawn endorsements and the 2027 rate card come back only when the question is about them. A question about the "current wording" sees only the newest version.
+1. **Filter first** on metadata: insurer is LaneSure, access allowed for the role, and in force on the date in the question (or 18 December 2026, the scenario date). Drafts, proposals, withdrawn rules and rules that have not started are left out, as are limits marked `no_effect`. Proposed or withdrawn endorsements and the 2027 rate card come back only when the question is about them. Of the policy wording, only the version that governs the question is searched. The code picks it from the policy's start date, or from the question, before the search.
 2. **Add the documents' words.** People say "drunk"; the policy prints "influence of alcohol". A small table (`app/words.py`) adds the printed words next to the everyday ones, in English and Hinglish, and drops filler words such as "please". It is a fixed list: no AI and no wait. It changes the search only; the AI still sees the question as it was asked.
 3. **BM25** keyword search on clause chunks (`rank_bm25`), with word stemming and a small domain synonym list (for example "RC book" = registration certificate, "Nil Dep" = Zero Depreciation, Hinglish "kitna" = how much).
 4. **Weight by authority**: each score is multiplied by its document type, from 1.3 for the wording down to 0.6 for the FAQ and 0.5 for the brochure. The best 10 are kept.
@@ -159,7 +160,7 @@ Authority is not a separate field. It follows from `doc_type`: wording and add-o
    - an add-on among the best three brings all its clauses, so "there is no cap" can be checked
    - the best three bring the clauses before and after them
 6. **Mark what is settled**: an excerpt that still prints a replaced limit says so, and the model is told which circular, endorsement or add-on clause decides.
-7. **Measure**: recall@1 and recall@5 on 20 questions of our own in `eval/`, each tagged with its deciding file and clause (EVALUATION.md). Following references raised recall@5 from 75% to 85%.
+7. **Measure**: recall@1 and recall@5 on 20 questions of our own in `eval/`, each tagged with its deciding file and clause (EVALUATION.md). Following references raised recall@5 from 75% to 85%, and choosing the wording version before the search raised it to 90%.
 
 No embeddings are used. They were tried on 23 December, and the gain did not repeat on fresh questions (Decision 2, EVALUATION.md).
 

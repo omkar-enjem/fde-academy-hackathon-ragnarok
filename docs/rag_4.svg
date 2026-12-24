@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 849" width="1920" height="849" font-family="Inter, 'Segoe UI', Arial, sans-serif"><title>RAG stage 4: write the answer and check it</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5870"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563d9"/></marker><filter id="s" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#172033" flood-opacity=".14"/></filter></defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 849" width="1920" height="849" font-family="Inter, 'Segoe UI', Arial, sans-serif"><title>Stage 4 (RAG, answering): write the answer and check it</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5870"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2563d9"/></marker><filter id="s" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#172033" flood-opacity=".14"/></filter></defs>
 <rect width="1920" height="100%" fill="#fff"/><rect width="1920" height="78" fill="#12264a"/>
-<text x="40" y="51" font-size="32" font-weight="700" fill="#fff" text-anchor="start">RAG stage 4 of 4: write the answer and check it</text>
+<text x="40" y="51" font-size="32" font-weight="700" fill="#fff" text-anchor="start">Stage 4 of 4 (RAG, answering): write the answer and check it</text>
 <text x="1880" y="50" font-size="21" font-weight="400" fill="#cfdcf5" text-anchor="end">Example: “Will my claim be paid if I was drunk while driving?”</text>
 <rect x="20.0" y="104" width="347.2" height="585" rx="12" fill="#fff" stroke="#6d47cf" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M20.0 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#6d47cf"/>
 <circle cx="54.0" cy="146" r="17" fill="#6d47cf"/>
@@ -16,7 +16,7 @@
 <rect x="30.0" y="396" width="327.2" height="119" rx="8" fill="#f4f6f9"/>
 <text x="40.0" y="421" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Goes in</text>
 <text x="40.0" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The question</text>
-<text x="40.0" y="475" font-size="20" font-weight="400" fill="#172033" text-anchor="start">13 numbered chunks</text>
+<text x="40.0" y="475" font-size="20" font-weight="400" fill="#172033" text-anchor="start">14 numbered chunks</text>
 <rect x="30.0" y="523" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
 <text x="40.0" y="548" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
 <text x="40.0" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">One message: “Answer ONLY</text>
@@ -76,16 +76,18 @@
 <text x="1189.6" y="448" font-size="20" font-weight="400" fill="#172033" text-anchor="start">The chunk numbers</text>
 <rect x="1179.6" y="523" width="327.2" height="146" rx="8" fill="#f4f0ff"/>
 <text x="1189.6" y="548" font-size="18" font-weight="700" fill="#6d47cf" text-anchor="start">Comes out</text>
-<text x="1189.6" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">3 sources. The first is</text>
-<text x="1189.6" y="602" font-size="20" font-weight="600" fill="#172033" text-anchor="start">15_Policy_Wording_</text>
-<text x="1189.6" y="629" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Private_Car_v5.pdf</text>
+<text x="1189.6" y="575" font-size="20" font-weight="600" fill="#172033" text-anchor="start">1 source: clause E2 of</text>
+<text x="1189.6" y="602" font-size="20" font-weight="600" fill="#172033" text-anchor="start">02_Policy_Wording_</text>
+<text x="1189.6" y="629" font-size="20" font-weight="600" fill="#172033" text-anchor="start">Private_Car_v3.pdf</text>
 <path d="M1133.6 152 L1165.6 152" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
 <rect x="1552.8" y="104" width="347.2" height="585" rx="12" fill="#fff" stroke="#c93a3a" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M1552.8 116a12 12 0 0 1 12 -12h323.2a12 12 0 0 1 12 12z" fill="#c93a3a"/>
 <circle cx="1586.8" cy="146" r="17" fill="#c93a3a"/>
 <text x="1586.8" y="153" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">10</text>
 <text x="1612.8" y="154" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Final check</text>
 <text x="1570.8" y="194" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Hides phone numbers, emails</text>
-<text x="1570.8" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">and ID numbers, by role.</text>
+<text x="1570.8" y="221" font-size="20" font-weight="400" fill="#172033" text-anchor="start">and ID numbers, by role. Every</text>
+<text x="1570.8" y="248" font-size="20" font-weight="400" fill="#172033" text-anchor="start">answer passes here, with or</text>
+<text x="1570.8" y="275" font-size="20" font-weight="400" fill="#172033" text-anchor="start">without RAG.</text>
 <rect x="1562.8" y="296" width="327.2" height="92" rx="8" fill="#f4f6f9"/>
 <text x="1572.8" y="321" font-size="18" font-weight="700" fill="#4a5870" text-anchor="start">Uses</text>
 <text x="1572.8" y="348" font-size="20" font-weight="400" fill="#172033" text-anchor="start">Fixed rules, no AI</text>
@@ -99,5 +101,5 @@
 <rect x="20" y="713" width="1880" height="112" rx="18" fill="#12264a"/>
 <text x="44" y="749" font-size="19" font-weight="700" fill="#9fc0ff" text-anchor="start">THE ANSWER ON THE LIVE SITE</text>
 <text x="44" y="793" font-size="34" font-weight="700" fill="#fff" text-anchor="start">no</text>
-<text x="116" y="791" font-size="22" font-weight="400" fill="#fff" text-anchor="start">No, your claim will not be paid because the policy excludes “Loss or damage while the driver is under the influence of alcohol or drugs.” as stated in clause E2.</text>
+<text x="116" y="791" font-size="22" font-weight="400" fill="#fff" text-anchor="start">Your claim will not be paid because clause E2 states there is “Loss or damage while the driver is under the influence of alcohol or drugs.” Wording v3 applies …</text>
 </svg>

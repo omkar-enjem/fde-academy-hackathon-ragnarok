@@ -1,5 +1,5 @@
 """Draws the pictures in docs/: architecture.svg (the whole design), future_architecture.svg (what is planned) and
-rag_1.svg to rag_4.svg (each RAG stage, with one real question). Run: python tools/draw_architecture.py"""
+rag_1.svg to rag_4.svg (one real question, stage by stage; stage 2 comes before the RAG). Run: python tools/draw_architecture.py"""
 import os
 
 DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs")
@@ -216,14 +216,14 @@ text(40, 1046, "Amounts come from code, not AI.  The database is read-only.  Ans
      "Personal data is hidden by role.  Customers see only their own claims.", 22, 400, "#fff")
 save("future_architecture.svg", "LaneSure claims assistant: what is built today and what is planned")
 
-# ---------------------------------------------------------------- pictures 3 to 6: the RAG, stage by stage
+# ---------------------------------------------------------------- pictures 3 to 6: one question, stage by stage
 QUESTION = "\u201cWill my claim be paid if I was drunk while driving?\u201d"
 
 
-def stage(number, title, steps, y=104):
+def stage(number, part, title, steps, y=104):
     """One stage as a row of steps. Each step: number, name, what it does, what does it, what goes in, what comes out."""
     out.append(f'<rect width="1920" height="100%" fill="#fff"/><rect width="1920" height="78" fill="{NAVY}"/>')
-    text(40, 51, f"RAG stage {number} of 4: {title}", 32, 700, "#fff")
+    text(40, 51, f"Stage {number} of 4 ({part}): {title}", 32, 700, "#fff")
     text(1880, 50, f"Example: {QUESTION}", 21, 400, "#cfdcf5", "end")
     w = (1880 - 36 * (len(steps) - 1)) / len(steps)
     blocks = [("Uses", 2), ("Goes in", 3), ("Comes out", 4)]
@@ -248,93 +248,96 @@ def stage(number, title, steps, y=104):
     return y + h
 
 
-bottom = stage(1, "from files to labelled chunks", [
+bottom = stage(1, "RAG, preparation", "from files to labelled chunks", [
     ("1", BLUE, "Ingestion", ["Each type of file has its own", "reader. Scans and audio were read", "once, and their text is kept."],
      ["pypdf (PDF), openpyxl (Excel),", "Whisper (audio, read in advance)"],
-     ["15_Policy_Wording_", "Private_Car_v5.pdf"], ["The plain text of the policy"]),
+     ["02_Policy_Wording_", "Private_Car_v3.pdf"], ["The plain text of the policy"]),
     ("2", BLUE, "Chunking", ["The text is cut at each clause or", "section number, so one chunk", "holds one rule."],
      ["Fixed patterns (regular", "expressions), no AI"],
      ["The plain text of the policy"], ["Clause E2: \u201cLoss or damage", "while the driver is under the", "influence of alcohol or drugs.\u201d"]),
     ("3", BLUE, "Labels (metadata)", ["Each chunk gets labels, from the", "file\u2019s name, its folder and", "its text."],
      ["Fixed rules, no AI"],
-     ["Clause E2"], ["Type: policy wording, v5", "Status: in force", "From: 15 December 2026", "Who may see it: everyone"]),
+     ["Clause E2"], ["Type: policy wording, v3", "Status: in force", "From: 1 April 2025", "Who may see it: everyone"]),
     ("4", BLUE, "Search index", ["All chunks and labels are kept", "together. They are built again", "when a file is changed."],
      ["One Python file, index.pkl.", "No vector database"],
      ["Labelled chunks from", "every file"], ["722 chunks from 107 files"]),
 ])
-save("rag_1.svg", "RAG stage 1: from files to labelled chunks", bottom + 24)
+save("rag_1.svg", "Stage 1 (RAG, preparation): from files to labelled chunks", bottom + 24)
 
-bottom = stage(2, "is it allowed, and does it need the documents?", [
-    ("5", RED, "User access check", ["Checks who is asking and what they ask for, before", "anything is searched."],
-     ["Fixed rules in a LangGraph step, no AI"],
+bottom = stage(2, "before RAG", "user access check and routing", [
+    ("5", RED, "User access check", ["Checks who is asking and what they ask for, before anything is searched."],
+     ["Fixed rules in a LangGraph step (guard), no AI"],
      [QUESTION, "Asked by customer CU-11738"],
-     ["Allowed: it names nobody else\u2019s claim, and does", "not ask to approve or change one"]),
-    ("6", AMBER, "Router", ["Decides what kind of question it is, and picks the", "way to answer it."],
-     ["Fixed rules in a LangGraph step, no AI"],
+     ["Allowed: it names nobody else\u2019s claim, and does not ask to approve", "or change one"]),
+    ("6", AMBER, "Router", ["Decides what kind of question it is, and picks the way to answer it."],
+     ["Fixed rules in a LangGraph step (route), no AI"],
      ["The allowed question"],
-     ["A question about a rule: search the documents.", "It has no claim, policy or garage number, and", "does not ask for a count"]),
-    ("+", VIOLET, "Saved answers", ["Looks for an answer already given to the same", "person, in the same role, for the same question."],
-     ["A list in the running app, up to 500 answers"],
-     ["CU-11738 + customer + the question"],
-     ["First time asked: go on to the search"]),
+     ["A question about a rule in the documents: it goes to the RAG.", "It has no claim, policy or garage number, and does not ask for a count"]),
 ])
 w = (1880 - 72) / 3
-for n, (color, lines) in enumerate([(RED, ["If not allowed: a polite refusal, with the reason", "and the rule behind it."]),
-                                    (AMBER, ["If it is about a claim, a count or a garage: fixed code", "reads the database or the records. No AI."]),
-                                    (VIOLET, ["If asked before: the saved answer is shown at once.", "No search and no AI."])]):
+for n, (color, tip, lines) in enumerate([
+        (RED, 321, ["Not allowed: a polite refusal, with the reason and the", "rule behind it. No RAG and no AI."]),
+        (GREEN, 1110, ["A claim, a count or a garage: fixed code reads the", "database or the records. No RAG and no AI."]),
+        (VIOLET, 1598, ["A rule in the documents: the RAG answers, in stages", "3 and 4. The example goes this way."])]):
     x = 20 + n * (w + 36)
-    out.append(f'<rect x="{x}" y="{bottom + 44}" width="{w}" height="84" rx="12" fill="#fff" stroke="{color}" stroke-width="2.5" stroke-dasharray="9 7"/>')
+    here = color == VIOLET
+    out.append(f'<rect x="{x}" y="{bottom + 44}" width="{w}" height="84" rx="12" fill="{PALE[color] if here else "#fff"}" stroke="{color}" stroke-width="{3 if here else 2.5}"{"" if here else ' stroke-dasharray="9 7"'}/>')
     for i, line in enumerate(lines):
-        text(x + 18, bottom + 78 + i * 29, line, 20)
-    arrow([(x + w / 2, bottom), (x + w / 2, bottom + 40)])
-save("rag_2.svg", "RAG stage 2: user access check, router and saved answers", bottom + 150)
+        text(x + 18, bottom + 78 + i * 29, line, 20, 700 if here else 400)
+    arrow([(tip, bottom), (tip, bottom + 40)])
+save("rag_2.svg", "Stage 2 (before RAG): user access check and routing", bottom + 150)
 
-bottom = stage(3, "find the right clauses", [
-    ("7a", VIOLET, "Allowed rules", ["Keeps only rules in force on", "the date, from LaneSure, that", "this role may see."],
-     ["The labels from step 3"], ["722 chunks", "Role: customer", "Date: 18 December 2026"], ["661 chunks to search"]),
+bottom = stage(3, "RAG, answering", "find the right clauses", [
+    ("7a", VIOLET, "Allowed rules", ["Keeps rules in force that this", "role may see, and only the", "customer\u2019s own policy version."],
+     ["The labels from step 3, and the", "policy\u2019s start date"], ["722 chunks. Role: customer", "Date: 18 December 2026", "Policy began 6 January 2026"], ["429 chunks to search", "Policy wording: only v3"]),
     ("7b", VIOLET, "Everyday words", ["Adds the words the papers", "print. Drops small words", "such as \u201ci\u201d and \u201cwas\u201d."],
      ["Our own word table,", "words.py. No AI"], ["\u201cdrunk\u201d"], ["Words added:", "influence, alcohol, driver"]),
     ("7c", VIOLET, "Word search", ["Scores each chunk by the", "words it shares. Rare words", "count for more."],
-     ["BM25, from the", "rank-bm25 library"], ["claim, paid, drunk, while,", "driving, influence,", "alcohol, driver"], ["Clause E2 scores 21.0,", "the highest of all"]),
+     ["BM25, from the", "rank-bm25 library"], ["claim, paid, drunk, while,", "driving, influence,", "alcohol, driver"], ["Clause E2 scores 22.88,", "the highest of all"]),
     ("8a", VIOLET, "Weight", ["Score \u00d7 weight of the type of", "paper. The best 10 are kept."],
-     ["Fixed weights: policy 1.3,", "manual 1.2, FAQ 0.6"], ["Clause E2: 21.0"], ["21.0 \u00d7 1.3 = 27.3", "Clause E2 is number 1"]),
+     ["Fixed weights: policy 1.3,", "manual 1.2, FAQ 0.6"], ["Clause E2: 22.88"], ["22.88 \u00d7 1.3 = 29.7", "Clause E2 is number 1"]),
     ("8b", VIOLET, "Linked clauses", ["Adds the clauses next to the", "best three, and any rule or", "term they refer to."],
-     ["Fixed rules, no AI"], ["The best 10 chunks"], ["Clause E3 is added, from", "3 versions of the policy", "13 chunks go to the AI", "(20 at most)"]),
-])
+     ["Fixed rules, no AI"], ["The best 10 chunks"], ["4 clauses are added:", "E3, F5, G1 and D1", "14 chunks go to the AI", "(20 at most)"]),
+], 190)
+panel(20, 96, 1880, 78, PALE[VIOLET], VIOLET)
+SAVED = ["<tspan font-weight=\"700\">First, a saved answer?</tspan> The RAG first looks for an answer already given to the same person, in the same role, for the same question.",
+         "If there is one, it is shown at once, with no search and no AI. Here the question is asked for the first time, so the search starts."]
+for i, line in enumerate(SAVED):
+    text(40, 128 + i * 30, line, 20)
 top = bottom + 24
 panel(20, top, 1880, 262, "#f7f8fa", "#d3d8e2")
 text(40, top + 36, "What the search found", 22, 700, NAVY)
-text(1880, top + 36, "The three policy versions (v3, v4, v5) print these clauses in the same words, so they score the same", 19, 400, LINE, "end")
+text(1880, top + 36, "The best four of the 429 chunks. E2, F6 and E1 are from policy wording v3", 19, 400, LINE, "end")
 for i, (clause, says, score, total) in enumerate([
-        ("E2", "Loss or damage while the driver is under the influence of alcohol or drugs", "21.0 \u00d7 1.3", 27.3),
-        ("F6", "Documents needed are the claim form, the driving licence of the driver \u2026", "9.5 \u00d7 1.3", 12.4),
-        ("E1", "Driven by a person who does not hold a valid driving licence", "8.9 \u00d7 1.3", 11.6),
-        ("G2", "If a claim is paid, the no claim bonus at the next renewal is nil", "5.8 \u00d7 1.3", 7.5)]):
+        ("Clause E2", "Loss or damage while the driver is under the influence of alcohol or drugs", "22.88 \u00d7 1.3", 29.7),
+        ("Clause F6", "Documents needed are the claim form, the driving licence of the driver \u2026", "9.86 \u00d7 1.3", 12.8),
+        ("Clause E1", "Driven by a person who does not hold a valid driving licence", "9.30 \u00d7 1.3", 12.1),
+        ("Manual 14.3", "Update the customer at the interval in SOP section 6 while a claim is open \u2026", "6.20 \u00d7 1.2", 7.4)]):
     y = top + 74 + i * 36
     bold = 700 if i == 0 else 400
-    text(40, y, f"Clause {clause}", 20, 700)
-    text(150, y, says, 20, bold)
-    text(1080, y, score, 20, bold, INK, "end")
-    out.append(f'<rect x="1100" y="{y - 17}" width="{total * 25:.0f}" height="22" rx="4" fill="{VIOLET if i == 0 else "#b9a9e6"}"/>')
-    text(1110 + total * 25, y, total, 20, 700)
-text(40, top + 234, "Without step 7b, clause E2 was only number 19, and clause G2, about the bonus, came first.", 20, 700, VIOLET)
-save("rag_3.svg", "RAG stage 3: find the right clauses", top + 286)
+    text(40, y, clause, 20, 700)
+    text(172, y, says, 20, bold)
+    text(1086, y, score, 20, bold, INK, "end")
+    out.append(f'<rect x="1100" y="{y - 17}" width="{total * 24:.0f}" height="22" rx="4" fill="{VIOLET if i == 0 else "#b9a9e6"}"/>')
+    text(1110 + total * 24, y, total, 20, 700)
+text(40, top + 234, "Without step 7b, clause E2 was only number 13, and clause G2, about the bonus, came first.", 20, 700, VIOLET)
+save("rag_3.svg", "Stage 3 (RAG, answering): find the right clauses", top + 286)
 
-bottom = stage(4, "write the answer and check it", [
+bottom = stage(4, "RAG, answering", "write the answer and check it", [
     ("9a", VIOLET, "Build the message", ["Puts the question, the rules", "for answering and the chunks", "into one message. Orders to an", "AI inside a paper are removed."],
-     ["Fixed code"], ["The question", "13 numbered chunks"], ["One message: \u201cAnswer ONLY", "from the numbered", "excerpts \u2026\u201d"]),
+     ["Fixed code"], ["The question", "14 numbered chunks"], ["One message: \u201cAnswer ONLY", "from the numbered", "excerpts \u2026\u201d"]),
     ("9b", VIOLET, "Free AI model", ["The first model that replies", "is used. A slow or full one is", "passed over: 8 s for each,", "45 s in all."],
      ["Groq, then Gemini, then", "OpenRouter"], ["The message"], ["Three things: the answer, a", "short value, and the numbers", "of the chunks it used"]),
     ("9c", VIOLET, "Check the reply", ["Is it complete? Does it use a", "limit that a circular has", "replaced? If so, the next", "model is asked."],
      ["The labels from step 3"], ["The AI\u2019s reply"], ["Accepted"]),
     ("9d", VIOLET, "Name the sources", ["Turns chunk numbers into file", "names and clauses, so a source", "is always a real one."],
-     ["Fixed code"], ["The chunk numbers"], ["3 sources. The first is", "15_Policy_Wording_", "Private_Car_v5.pdf"]),
-    ("10", RED, "Final check", ["Hides phone numbers, emails", "and ID numbers, by role."],
+     ["Fixed code"], ["The chunk numbers"], ["1 source: clause E2 of", "02_Policy_Wording_", "Private_Car_v3.pdf"]),
+    ("10", RED, "Final check", ["Hides phone numbers, emails", "and ID numbers, by role. Every", "answer passes here, with or", "without RAG."],
      ["Fixed rules, no AI"], ["The answer and sources"], ["Nothing to hide here"]),
 ])
 top = bottom + 24
 out.append(f'<rect x="20" y="{top}" width="1880" height="112" rx="18" fill="{NAVY}"/>')
 text(44, top + 36, "THE ANSWER ON THE LIVE SITE", 19, 700, "#9fc0ff")
 text(44, top + 80, "no", 34, 700, "#fff")
-text(116, top + 78, "No, your claim will not be paid because the policy excludes \u201cLoss or damage while the driver is under the influence of alcohol or drugs.\u201d as stated in clause E2.", 22, 400, "#fff")
-save("rag_4.svg", "RAG stage 4: write the answer and check it", top + 136)
+text(116, top + 78, "Your claim will not be paid because clause E2 states there is \u201cLoss or damage while the driver is under the influence of alcohol or drugs.\u201d Wording v3 applies \u2026", 22, 400, "#fff")
+save("rag_4.svg", "Stage 4 (RAG, answering): write the answer and check it", top + 136)
