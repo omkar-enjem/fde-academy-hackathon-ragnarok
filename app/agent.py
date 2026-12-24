@@ -119,7 +119,9 @@ class Assistant:
         s = self.graph.invoke({"question": question, "user": user, "conversation_id": conversation_id})
         if log:
             self.record(s, round((time.perf_counter() - began) * 1000))
-        return s["result"]
+        ai = s.get("ai") or {}
+        return {**s["result"], "ai": {"model": ai.get("model"), "order": [m for _, m, _ in models.chain()],
+                                      "tries": [(t["model"], t["result"], t["ms"]) for t in ai.get("tries", [])]}}
 
     @staticmethod
     def record(s, ms):
