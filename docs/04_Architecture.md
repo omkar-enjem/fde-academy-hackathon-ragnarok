@@ -1,6 +1,6 @@
 # Architecture: LaneSure claims desk assistant
 
-Designed 19 December 2026, brought in line with the code on 23 December 2026. Sections 2 to 11 describe what is built. Section 13 compares it with an ideal version. The requirements and limits carry a source.
+Designed 19 December 2026, brought in line with the code on 24 December 2026. Sections 2 to 11 describe what is built. Section 13 compares it with an ideal version. The requirements and limits carry a source.
 
 ## 1. Requirements the design must meet (sourced)
 
@@ -144,13 +144,13 @@ Chunk at the level the answer is decided at: a clause, a manual section, a circu
 | `addon`, `excludes`, `rupee_limit` | Nil Depreciation; tyres, tubes, batteries; false | Which add-on a clause belongs to, what it leaves out, and whether that add-on's wording states any rupee limit |
 | `no_effect` | ₹50,000 in Manual 6.4 | An add-on limit that the add-on wording does not state; the wording prevails (Manual 16 §2.1) |
 | `insurer` | LaneSure / other | Other insurers' papers are excluded (scenario F4) |
-| `access` | all / manager | SIU file (Manual 16 §10.3) |
+| `access` | all / manager | SIU file (Manual 16 §10.3). Papers about other people, such as letters, calls, chats and emails, are kept out of a customer's search by their `doc_type` |
 
 Authority is not a separate field. It follows from `doc_type`: wording and add-on wording first, then circulars and approved addenda, then the manual, SOP and rate tables, with the FAQ and brochure last (Manual 16 §2.1). References between clauses are found in the text when a question is asked (section 5).
 
 ## 5. Retrieval
 
-1. **Filter first** on metadata: insurer is LaneSure, access allowed for the role, and in force on the date in the question (or 18 December 2026, the scenario date). Drafts, proposals, withdrawn rules and rules that have not started are left out, as are limits marked `no_effect`. Proposed or withdrawn endorsements and the 2027 rate card come back only when the question is about them. Of the policy wording, only the version that governs the question is searched. The code picks it from the policy's start date, or from the question, before the search.
+1. **Filter first** on metadata: insurer is LaneSure, access allowed for the role (a customer never searches letters, calls, chats, emails or field notes), and in force on the date in the question (or 18 December 2026, the scenario date). Drafts, proposals, withdrawn rules and rules that have not started are left out, as are limits marked `no_effect`. Proposed or withdrawn endorsements and the 2027 rate card come back only when the question is about them. Of the policy wording, only the version that governs the question is searched. The code picks it from the policy's start date, or from the question, before the search.
 2. **Add the documents' words.** People say "drunk"; the policy prints "influence of alcohol". A small table (`app/words.py`) adds the printed words next to the everyday ones, in English and Hinglish, and drops filler words such as "please". It is a fixed list: no AI and no wait. It changes the search only; the AI still sees the question as it was asked.
 3. **BM25** keyword search on clause chunks (`rank_bm25`), with word stemming and a small domain synonym list (for example "RC book" = registration certificate, "Nil Dep" = Zero Depreciation, Hinglish "kitna" = how much).
 4. **Weight by authority**: each score is multiplied by its document type, from 1.3 for the wording down to 0.6 for the FAQ and 0.5 for the brochure. The best 10 are kept.
@@ -159,6 +159,7 @@ Authority is not a separate field. It follows from `doc_type`: wording and add-o
    - a defined term, such as "Metro City", brings its definition
    - an add-on among the best three brings all its clauses, so "there is no cap" can be checked
    - the best three bring the clauses before and after them
+   - a circular that points to an SOP or manual rule brings that rule
 6. **Mark what is settled**: an excerpt that still prints a replaced limit says so, and the model is told which circular, endorsement or add-on clause decides.
 7. **Measure**: recall@1 and recall@5 on 20 questions of our own in `eval/`, each tagged with its deciding file and clause (EVALUATION.md). Following references raised recall@5 from 75% to 85%, and choosing the wording version before the search raised it to 90%.
 
@@ -171,13 +172,14 @@ The LLM never writes SQL. The database is opened read-only (`mode=ro`) and queri
 | Tool | Does | Rules it follows |
 |---|---|---|
 | Claim status, contact, remarks | Read from the database; refused if a customer does not own the claim, unless a written authorisation on file names them | API.md; SOP 04 §2; Manual 16 §9.5 |
+| Claim and policy facts (`app/records.py`) | Dates, garage, cause, parts, rejection reason and payment of a claim; add-ons, dates, IDV, deductibles, car and wording version of a policy. Read from the record; the ownership check comes first | Clause A2 for the wording version |
 | Counts (`app/counts.py`) | Counts by status, city and date. A condition it cannot apply is named, and no number is given. Customers are counted on their own policies only | Scenarios B1, B2 |
 | `payable` | Wording version from start date; depreciation by material and age from the rate tables; Nil Dep (N2, N3 two-claim limit); consumables cap (v5); both deductibles; 75% total-loss test (C7) | PRIMER §2–3; add-on wording 03; v4 C7, C8 |
 | `approver` | SOP limits, adjusted by any circular in force for the claim's region and cause | SOP 04 §5; scenario E1 |
 | `garage_status` | 1 November list, then replays bulletins (suspensions, additions, corrections) up to the date | Files 07 and 11; scenarios D4, F3 |
 | Reported on time? | Clause F1 limit of the claim's wording, or a relief circular for the city and dates | v3/v4 F1; SOP 04 §3; scenario D8 |
 | Complaint deadline | Date from the recorded call, plus 14 days | Grievance Policy 14 R2; scenario E5 |
-| `data_warnings` | Warns staff, never customers, when a claim's records conflict: Nil Dep on a car over 5 years old (39 claims), cashless at a garage outside the network (55), survey dated in the future (16). Amounts are not changed | Add-on wording 03 N4; files 07 and 11 |
+| `data_warnings` | Warns staff, never customers, when a claim's records conflict: Nil Dep on a car over 5 years old (39 claims), cashless at a garage outside the network (53), survey dated in the future (16). Amounts are not changed | Add-on wording 03 N4; files 07 and 11 |
 | Answers from media | Odometer (field note), time of loss (chat), ID numbers (letter), fax, SIU summary, labour rate | Scenarios E2, E4, E7 to E9, E11 |
 | Masking (last step) | Phone and email to the last 4 for everyone except managers; Aadhaar to the last 4 for every role | API.md; SOP 04 §2 |
 
@@ -244,7 +246,7 @@ A small web page at `/` uses the browser's Web Speech API to turn speech into th
 ## 12. What omkar provides
 
 1. `OPENROUTER_API_KEY`, `GROQ_API_KEY` and `GEMINI_API_KEY` in `app/.env` locally, and all three as environment variables in the Vercel project (done, 23 December). The Gemini key must come from a Google project without billing.
-2. A GitHub repository and a Vercel account for deployment (done; the live site runs the current version since 23 December).
+2. A GitHub repository and a Vercel account for deployment (done; the live site runs the current version since 24 December).
 
 ## 13. Ideal stack vs our choice (trade-offs and future scope) [FDE proposal]
 

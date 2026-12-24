@@ -156,12 +156,13 @@ Without a key, `python eval/test_all_53.py` checks all 53 questions with a stand
 
 | Test | Result |
 |---|---|
-| RAGnarök scenarios, live URL, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points, 23 December, in two live runs: before and after the demo login and the typo fix. Voice (D9) is not in these points; it belongs to the video |
-| Same scenarios, current version on a laptop, 23 December | **110 of 110** in one run. Runs of earlier versions on 22 December gave 105 to 110, because free models word 16 of the 53 answers |
+| RAGnarök scenarios, live URL, current version, 24 December | **110 of 110** points in one live run, after the policy version fix |
+| Same scenarios, live URL, earlier versions, from [SCORECARD.md](SCORECARD.md) | **110 of 110** points, 23 December, in two live runs: before and after the demo login and the typo fix. Voice (D9) is not in these points; it belongs to the video |
+| Same scenarios, on a laptop, version of 23 December | **110 of 110** in one run. Runs of earlier versions on 22 December gave 105 to 110, because free models word 16 of the 53 answers |
 | Answer time, live run of about 8:30 AM India time, 23 December | AI answers: middle 2.5 s, average 2.4 s, slowest 5.0 s. All other answers: about 0.3 s, internet trip included |
 | Answer time, live run of about 9:15 AM, with the demo login and the typo fix | 50 of 53 answers in under 3 s. Three AI answers near the end (F5, F6, F7) took 11 to 17 s; the cause was not checked |
 | Answer time, same laptop run | AI answers: middle 0.66 s, average 1.1 s, slowest 3.6 s. Database, calculator and rule answers: middle 0.01 s |
-| Our own tests in `eval/` | retrieval recall@5 85%, recall@1 70% on 20 labelled questions (`python eval/recall.py`) |
+| Our own tests in `eval/` | retrieval recall@5 90%, recall@1 70% on 20 labelled questions (`python eval/recall.py`) |
 
 The details are in [EVALUATION.md](EVALUATION.md), the product brief in [PRD.md](PRD.md) and the key decisions in [DECISIONS.md](DECISIONS.md). Step documents: [stakeholder map](docs/01_Stakeholder_Map.md), [problem statement](docs/02_Problem_Statement_PDU.md), [RAPID](docs/03_RAPID.md), [architecture](docs/04_Architecture.md).
 
