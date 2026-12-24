@@ -58,7 +58,7 @@ def save(name, title, height=1080):
 
 
 # ---------------------------------------------------------------- picture 1: what is built
-out.append(f'<rect width="1920" height="1080" fill="#fff"/><rect width="1920" height="78" fill="{NAVY}"/>')
+out.append(f'<rect width="1920" height="100%" fill="#fff"/><rect width="1920" height="78" fill="{NAVY}"/>')
 text(40, 51, "LaneSure claims assistant: the whole architecture", 34, 700, "#fff")
 text(1880, 50, "Follow the numbers 1 to 10", 22, 400, "#cfdcf5", "end")
 
@@ -109,7 +109,36 @@ arrow([(1778, 840), (1778, 896)])
 out.append(f'<rect x="1672" y="900" width="212" height="110" rx="12" fill="{NAVY}" filter="url(#s)"/>')
 text(1778, 948, "Answer", 27, 700, "#fff", "middle")
 text(1778, 982, "with its sources", 21, 400, "#dbe6fb", "middle")
-save("architecture.svg", "LaneSure claims assistant: the whole architecture")
+# Part C: the same steps as nodes of the LangGraph graph (the edges are in app/agent.py, _build)
+TOP, MID = 1082, 1212
+panel(20, TOP, 1880, 250, "#f7f8fa", "#d3d8e2")
+text(40, TOP + 36, "PART C.  Steps 5 to 10 in the code: the LangGraph flow, from start to end", 23, 700, NAVY)
+
+
+def node(x, y, w, color, name, does, kind="node"):
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="64" rx="12" fill="{PALE[color]}" stroke="{color}" stroke-width="2"/>')
+    text(x + w / 2, y + 27, f'{name} <tspan font-size="19" font-weight="400">({kind})</tspan>', 22, 700, color, "middle")
+    text(x + w / 2, y + 52, does, 19, 400, INK, "middle")
+
+
+for x, name in ((40, "START"), (1770, "END")):
+    out.append(f'<rect x="{x}" y="{MID - 24}" width="110" height="48" rx="24" fill="{NAVY}"/>')
+    text(x + 55, MID + 8, name, 21, 700, "#fff", "middle")
+node(200, MID - 32, 270, RED, "guard", "Step 5: user access check")
+node(570, MID - 32, 220, AMBER, "route", "Step 6: router")
+node(900, MID - 72, 410, VIOLET, "rag", "Steps 7, 8: search, rank. Step 9: AI writes", "node, the only one with AI")
+node(900, MID + 8, 410, GREEN, "tool", "Claims, counts, amounts, garages: no AI")
+node(1420, MID - 32, 270, RED, "finalize", "Step 10: final check")
+arrow([(150, MID), (196, MID)])
+arrow([(470, MID), (566, MID)])
+text(516, MID - 12, "allowed", 19, 700, INK, "middle")
+for y in (MID - 40, MID + 40):
+    arrow([(790, MID), (845, MID), (845, y), (896, y)])
+    arrow([(1310, y), (1365, y), (1365, MID), (1416, MID)])
+arrow([(1690, MID), (1766, MID)])
+arrow([(335, MID + 32), (335, MID + 98), (1555, MID + 98), (1555, MID + 36)])
+text(351, MID + 88, "declined: no search, no AI", 19, 700)
+save("architecture.svg", "LaneSure claims assistant: the whole architecture", TOP + 268)
 
 # ---------------------------------------------------------------- picture 2: today and planned
 # A line that starts with "- " is a new point; the others continue the point above.

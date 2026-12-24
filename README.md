@@ -26,7 +26,7 @@ It also refuses safely: a customer asking about someone else's claim, requests t
 
 ## How it works
 
-![The whole architecture: documents are read, split, labelled and indexed; a question passes the user access check and a router, then goes to document search with a free AI model, the read-only database, or records in files; a final check masks personal data](docs/architecture.png)
+![The whole architecture: documents are read, split, labelled and indexed; a question passes the user access check and a router, then goes to document search with a free AI model, the read-only database, or records in files; a final check masks personal data. At the bottom, the same steps as LangGraph nodes: guard, route, rag or tool, finalize](docs/architecture.png)
 
 The numbers on the right show where the 53 test questions went; the other 5 were declined. So 37 needed no AI and 16 did. They are a test result, not a list the app checks. If the same person repeats a document question, the saved answer is used, without a search or AI. The [architecture document](docs/04_Architecture.md) shows each part in detail, and exactly when each AI model is asked.
 
