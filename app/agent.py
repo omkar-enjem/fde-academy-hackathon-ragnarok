@@ -794,6 +794,8 @@ class Assistant:
                 scope = f" for {r['scope']} claims" if r["scope"] else ""
                 lines.append(f"{c['file']} is in force since {T.fmt_date(dt.date.fromisoformat(r['from']))}. It replaces the limit of "
                              f"{' / '.join(map(T.inr, r['old']))}{scope}, wherever an excerpt still prints it, with {' / '.join(map(T.inr, r['new']))}.")
+                if r["scope"] and not re.search(rf"\b{r['scope']}\b", q, re.I):
+                    lines.append(f"for a claim that is not a {r['scope']} claim, the limit of {' / '.join(map(T.inr, r['old']))} still applies.")
                 if not r["scope"] or re.search(rf"\b{r['scope']}\b", q, re.I):
                     old |= set(r["old"]); new |= set(r["new"])
                     deciding.append(c)

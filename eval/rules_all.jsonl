@@ -76,7 +76,7 @@
 {"id": "W76", "question": "What was the photo assessment limit for a collision claim on 1 November 2026?", "user": {"id": "ST-003", "role": "claims_executive"}, "clause": [["04_Claims_Desk_SOP.docx", "section 4"], ["2026-36", "paragraph"]], "says": ["50000", "50,000"]}
 {"id": "W77", "question": "Can leave be taken on 24 December 2026?", "user": {"id": "ST-003", "role": "claims_executive"}, "clause": [["2026-38", "paragraph"]], "says": ["manager"]}
 {"id": "W78", "question": "Which material group is a headlamp?", "user": {"id": "ST-003", "role": "claims_executive"}, "clause": [["05_Surv", "clause S1"], ["Motor_Claims_Manual", "Annexure E"]], "says": ["plastic"]}
-{"id": "W79", "question": "Which material group is a rear spoiler?", "user": {"id": "ST-003", "role": "claims_executive"}, "clause": [["05_Surv", "clause S1"], ["Motor_Claims_Manual", ""]], "says": ["fib(re", "er)glass"]}
+{"id": "W79", "question": "Which material group is a rear spoiler?", "user": {"id": "ST-003", "role": "claims_executive"}, "clause": [["05_Surv", "clause S1"], ["Motor_Claims_Manual", ""]], "says": ["fibreglass", "fiberglass"]}
 {"id": "W80", "question": "What must a surveyor record for a flood loss?", "user": {"id": "ST-003", "role": "claims_executive"}, "clause": [["05_Surv", "clause S3"], ["04_Claims_Desk_SOP.docx", "section 4"]], "says": ["water line"]}
 {"id": "W81", "question": "What will plastic parts depreciate at for a policy starting on 5 January 2027?", "user": {"id": "ST-003", "role": "claims_executive"}, "clause": [["20_Rate_Card", ""]], "says": ["35%"]}
 {"id": "W82", "question": "What will change in the rate card from 1 January 2027?", "user": {"id": "ST-003", "role": "claims_executive"}, "clause": [["20_Rate_Card", ""]], "says": ["35%"]}
