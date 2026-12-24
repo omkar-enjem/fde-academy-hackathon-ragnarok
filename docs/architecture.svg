@@ -60,14 +60,19 @@
 <text x="322" y="964" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Decline</text>
 <text x="322" y="1000" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Others' claims, legal</text>
 <text x="322" y="1028" font-size="21" font-weight="400" fill="#172033" text-anchor="start">advice, approvals</text>
-<rect x="580" y="616" width="180" height="246" rx="12" fill="#fff" stroke="#b97700" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M580 628a12 12 0 0 1 12 -12h156a12 12 0 0 1 12 12z" fill="#b97700"/>
+<rect x="580" y="616" width="180" height="333" rx="12" fill="#fff" stroke="#b97700" stroke-opacity=".45" stroke-width="1.5" filter="url(#s)"/><path d="M580 628a12 12 0 0 1 12 -12h156a12 12 0 0 1 12 12z" fill="#b97700"/>
 <circle cx="614" cy="658" r="17" fill="#b97700"/>
 <text x="614" y="665" font-size="20" font-weight="700" fill="#fff" text-anchor="middle">6</text>
 <text x="640" y="666" font-size="24" font-weight="700" fill="#172033" text-anchor="start">Router</text>
-<text x="598" y="702" font-size="21" font-weight="400" fill="#172033" text-anchor="start">What kind of</text>
-<text x="598" y="731" font-size="21" font-weight="400" fill="#172033" text-anchor="start">question is it?</text>
-<text x="598" y="760" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Fixed rules.</text>
-<text x="598" y="789" font-size="21" font-weight="400" fill="#172033" text-anchor="start">No AI</text>
+<text x="598" y="702" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Claims, counts,</text>
+<text x="598" y="731" font-size="21" font-weight="400" fill="#172033" text-anchor="start">amounts and</text>
+<text x="598" y="760" font-size="21" font-weight="400" fill="#172033" text-anchor="start">garages go to</text>
+<text x="598" y="789" font-size="21" font-weight="400" fill="#172033" text-anchor="start">code.</text>
+<text x="598" y="818" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Document</text>
+<text x="598" y="847" font-size="21" font-weight="400" fill="#172033" text-anchor="start">questions go to</text>
+<text x="598" y="876" font-size="21" font-weight="400" fill="#172033" text-anchor="start">search.</text>
+<text x="598" y="905" font-size="21" font-weight="400" fill="#172033" text-anchor="start">Fixed rules</text>
+<text x="598" y="934" font-size="21" font-weight="400" fill="#172033" text-anchor="start">decide, not AI</text>
 <path d="M264 629 L284 629 L284 700 L300 700" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
 <path d="M264 849 L284 849 L284 780 L300 780" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>
 <path d="M536 740 L576 740" fill="none" stroke="#4a5870" stroke-width="3" stroke-linejoin="round" marker-end="url(#a)"/>

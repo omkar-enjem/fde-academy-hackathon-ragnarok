@@ -79,7 +79,7 @@ card(40, 540, 224, 178, NAVY, "Web page", ["Log in first.", "The login sets the"
 card(40, 760, 224, 178, NAVY, "POST /ask", ["Open to the scoring", "tool, which sends", "the ID and role"])
 card(304, 616, 232, 246, RED, "User access\ncheck", ["May this person ask", "this? Fixed rules", "check the role and", "who owns the claim.", "No AI"], "5")
 card(304, 914, 232, 134, RED, "Decline", ["Others' claims, legal", "advice, approvals"], step=28)
-card(580, 616, 180, 246, AMBER, "Router", ["What kind of", "question is it?", "Fixed rules.", "No AI"], "6")
+card(580, 616, 180, 333, AMBER, "Router", ["Claims, counts,", "amounts and", "garages go to", "code.", "Document", "questions go to", "search.", "Fixed rules", "decide, not AI"], "6")
 arrow([(264, 629), (284, 629), (284, 700), (300, 700)])
 arrow([(264, 849), (284, 849), (284, 780), (300, 780)])
 arrow([(536, 740), (576, 740)])
