@@ -59,6 +59,8 @@ This is done before anyone asks a question.
 | 3 Labels | Clause E2 is marked: policy wording v5, in force, from 15 December 2026, everyone may see it |
 | 4 Search index | It is kept with all the others: 722 chunks from 107 files |
 
+**See the chunks yourself.** [all_chunks.xlsx](docs/chunks/all_chunks.xlsx) lists all 722 chunks with their labels, and [sample_chunks.xlsx](docs/chunks/sample_chunks.xlsx) shows 17 examples. The text of the 4 SIU chunks, which only a claims manager may see, is left out, and Aadhaar numbers are masked. `python tools/export_chunks.py` writes both files again from the index.
+
 ### Stage 2. Is it allowed, and does it need the documents?
 
 Only questions about a rule go on to the search. The others are declined, or answered by code without AI.
